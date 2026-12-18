@@ -11,7 +11,7 @@ import { useUserRole } from "@/hooks/useUserRole";
 import { useNavigate } from "@/lib/router-compat";
 import { toast } from "sonner";
 import { CheckCircle2, XCircle, ShieldCheck, Loader2, Package } from "lucide-react";
-import { formatKsh } from "@/lib/pricing";
+import { formatUsd } from "@/lib/pricing";
 
 const AdminPage = () => {
   const { user, loading: authLoading } = useAuth();
@@ -118,7 +118,7 @@ const AdminPage = () => {
                           {o.product_type} × {o.quantity}
                         </p>
                         <p className="text-sm text-muted-foreground truncate">
-                          {formatKsh(o.total_cents / 100)} • {o.status} • {o.payment_status}
+                          {formatUsd(o.total_cents / 100)} • {o.status} • {o.payment_status}
                         </p>
                       </div>
                     </div>

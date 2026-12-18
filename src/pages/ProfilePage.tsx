@@ -40,10 +40,9 @@ import {
 import { OrderModal } from "@/components/orders/OrderModal";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { formatKsh } from "@/lib/pricing";
+import { formatUsd } from "@/lib/pricing";
 
-
-// Define the structure for a saved design
+// Structure for a saved design
 interface SavedDesign {
   id: string;
   name: string;
@@ -51,7 +50,7 @@ interface SavedDesign {
   lastEdited: string;
 }
 
-// Define the structure for a reseller application
+// Structure for a reseller application
 interface ResellerApplication {
   id: string;
   productName: string;
@@ -62,7 +61,7 @@ interface ResellerApplication {
   submittedAt: string;
 }
 
-// Define the structure for an order
+// Structure for an order
 interface Order {
   id: string;
   customer_id: string;
@@ -86,7 +85,7 @@ const ProfilePage = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // User data state - loaded from the profiles table below, not hardcoded
+  // Profile data, loaded from the profiles table
   const [username, setUsername] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [joinedDate, setJoinedDate] = useState<string>("");
@@ -117,11 +116,10 @@ const ProfilePage = () => {
   // Dialog state
   const [isResellerDialogOpen, setIsResellerDialogOpen] = useState(false);
 
-  // Get state from navigation (for redirect from order submission)
+  // State passed in when redirected from order submission
   const locationState = location.state as { openOrdersTab?: boolean; newOrderId?: string } | null;
   const [activeTab, setActiveTab] = useState("orders");
   void locationState;
-
 
   // Redirect to auth if not logged in
   useEffect(() => {
@@ -130,12 +128,11 @@ const ProfilePage = () => {
     }
   }, [user, navigate]);
 
-  // Load saved designs from localStorage on component mount
+  // Load saved designs and reseller applications from localStorage
   useEffect(() => {
     const loadedDesigns = JSON.parse(localStorage.getItem("savedDesigns") || "[]");
     setSavedDesigns(loadedDesigns);
 
-    // Load reseller applications from localStorage
     const loadedApplications = JSON.parse(localStorage.getItem("resellerApplications") || "[]");
     setResellerApplications(loadedApplications);
   }, []);
@@ -147,8 +144,7 @@ const ProfilePage = () => {
     }
   }, [user]);
 
-  // Load the real profile (display name, avatar, joined date) - this was
-  // previously hardcoded and never actually read from the database.
+  // Load the profile (display name, avatar, joined date)
   useEffect(() => {
     if (!user) return;
 
@@ -161,8 +157,7 @@ const ProfilePage = () => {
         .single();
 
       if (error || !data) {
-        // No profile row yet - create one so future updates have
-        // something to update, rather than failing silently.
+        // No profile row yet, so create one
         const { data: created } = await supabase
           .from("profiles")
           .insert({ id: user.id, email: user.email, display_name: user.email?.split("@")[0] })
@@ -236,6 +231,8 @@ const ProfilePage = () => {
       if (updateError) throw updateError;
 
       setAvatarUrl(publicUrl);
+      // Tell the header to reload the picture
+      window.dispatchEvent(new Event("avatar-updated"));
       toast.success("Profile picture updated!");
     } catch (err: any) {
       console.error(err);
@@ -245,14 +242,14 @@ const ProfilePage = () => {
     }
   };
 
-  // Handle opening new order if redirected from order submission
+  // Open the new order if redirected from order submission
   useEffect(() => {
     if (locationState?.newOrderId && orders.length > 0) {
       const newOrder = orders.find((order) => order.id === locationState.newOrderId);
       if (newOrder) {
         setSelectedOrder(newOrder);
         setIsOrderModalOpen(true);
-        // Clear the state to prevent reopening
+        // Clear the state so it doesn't reopen
         navigate(location.pathname, { replace: true });
       }
     }
@@ -274,7 +271,7 @@ const ProfilePage = () => {
     }
   };
 
-  // Handle input changes for reseller application form
+  // Reseller form input changes
   const handleApplicationInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
@@ -282,7 +279,7 @@ const ProfilePage = () => {
     setNewApplication((prev) => ({ ...prev, [name]: value }));
   };
 
-  // Handle image upload for reseller application
+  // Reseller image upload
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       setNewApplication((prev) => ({ ...prev, image: e.target.files?.[0] || null }));
@@ -313,7 +310,6 @@ const ProfilePage = () => {
       setResellerApplications(updatedApplications);
       localStorage.setItem("resellerApplications", JSON.stringify(updatedApplications));
 
-      // Reset form
       setNewApplication({
         productName: "",
         description: "",
@@ -335,7 +331,7 @@ const ProfilePage = () => {
     }
   };
 
-  // Function to delete a saved design
+  // Delete a saved design
   const [designPendingDelete, setDesignPendingDelete] = useState<SavedDesign | null>(null);
 
   const deleteDesign = (designId: string) => {
@@ -423,7 +419,11 @@ const ProfilePage = () => {
                 </label>
                 <Input id="email" type="email" value={user?.email || ""} disabled />
               </div>
-              <Button className="w-full" onClick={handleUpdateProfile} disabled={savingProfile || profileLoading}>
+              <Button
+                className="w-full"
+                onClick={handleUpdateProfile}
+                disabled={savingProfile || profileLoading}
+              >
                 {savingProfile ? (
                   <>
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" /> Saving...
@@ -435,9 +435,8 @@ const ProfilePage = () => {
             </div>
           </div>
 
-          {/* Saved Designs and Reseller Sections */}
+          {/* Orders, Designs and Reseller Sections */}
           <div className="md:col-span-2 space-y-8">
-            {/* Tabs for Orders, Designs, and Reseller */}
             <Tabs
               value={activeTab}
               onValueChange={setActiveTab}
@@ -448,7 +447,6 @@ const ProfilePage = () => {
                 <TabsTrigger value="designs">My Saved Designs</TabsTrigger>
                 <TabsTrigger value="reseller">Reseller Applications</TabsTrigger>
               </TabsList>
-
 
               <TabsContent value="orders">
                 {orders.length > 0 ? (
@@ -465,7 +463,7 @@ const ProfilePage = () => {
                               {order.product_type} - Qty: {order.quantity}
                             </p>
                             <p className="text-sm text-muted-foreground">
-                              {formatKsh(order.total_cents / 100)} • Status: {order.status} •{" "}
+                              {formatUsd(order.total_cents / 100)} • Status: {order.status} •{" "}
                               {new Date(order.created_at).toLocaleDateString()}
                             </p>
                           </div>
@@ -494,9 +492,6 @@ const ProfilePage = () => {
                   </p>
                 )}
               </TabsContent>
-
-
-
 
               <TabsContent value="designs">
                 {savedDesigns.length > 0 ? (
@@ -744,7 +739,6 @@ const ProfilePage = () => {
         </AlertDialogContent>
       </AlertDialog>
     </div>
-
   );
 };
 

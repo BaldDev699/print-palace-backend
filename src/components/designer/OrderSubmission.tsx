@@ -17,6 +17,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "@/lib/router-compat";
+import { cn } from "@/lib/utils";
+import type { DesignSides } from "@/lib/catalogTemplate";
 import {
   ArrowLeft,
   X,
@@ -29,7 +31,7 @@ import {
   Send,
   Receipt,
 } from "lucide-react";
-import { calculatePricing, formatKsh, kshToCents } from "@/lib/pricing";
+import { calculatePricing, formatUsd, dollarsToCents } from "@/lib/pricing";
 import { notifyOrderEvent } from "@/lib/notifications.functions";
 import {
   getProductQuantityRule,
@@ -48,6 +50,7 @@ interface Manufacturer {
 
 interface OrderSubmissionProps {
   fabricCanvas: FabricCanvas | null;
+  sides: DesignSides;
   measurements: Record<string, number>;
   productType: string;
   printingMethod?: string;
@@ -70,6 +73,7 @@ const SectionTitle: React.FC<{ step?: number; children: React.ReactNode }> = ({
 
 export const OrderSubmission: React.FC<OrderSubmissionProps> = ({
   fabricCanvas,
+  sides,
   measurements,
   productType,
   printingMethod = "DTG",
@@ -84,13 +88,12 @@ export const OrderSubmission: React.FC<OrderSubmissionProps> = ({
   const [quantity, setQuantity] = useState<number>(1);
   const [notes, setNotes] = useState<string>("");
   const [loading, setLoading] = useState(false);
+  const [previewSide, setPreviewSide] = useState<"front" | "back">("front");
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  // Generate the preview image once (not on every re-render)
-  const previewImage = useMemo(() => {
-    if (!fabricCanvas) return "";
-    return fabricCanvas.toDataURL({ format: "png", quality: 0.8, multiplier: 0.5 });
-  }, [fabricCanvas]);
+  const backPrinted = !!sides.back?.hasContent;
+  const previewImage =
+    previewSide === "back" && backPrinted ? sides.back!.image : sides.front.image;
 
   const pricing = useMemo(() => {
     return calculatePricing(productType, printingMethod, quantity);
@@ -197,23 +200,20 @@ export const OrderSubmission: React.FC<OrderSubmissionProps> = ({
 
     setLoading(true);
     try {
-      const designJson = fabricCanvas.toJSON();
-      const designImage = fabricCanvas.toDataURL({
-        format: "png",
-        quality: 0.8,
-        multiplier: 2,
-      });
-
       const orderData = {
         customer_id: user.id,
         manufacturer_id: selectedManufacturer,
         design_data: {
-          json: designJson,
-          image: designImage,
+          json: sides.front.json,
+          image: sides.front.image,
           canvas_dimensions: {
             width: fabricCanvas.width,
             height: fabricCanvas.height,
           },
+          sides: backPrinted ? ["front", "back"] : ["front"],
+          ...(backPrinted
+            ? { back: { json: sides.back!.json, image: sides.back!.image } }
+            : {}),
         },
         measurements,
         product_type: productType,
@@ -222,14 +222,14 @@ export const OrderSubmission: React.FC<OrderSubmissionProps> = ({
         status: "pending",
         currency: pricing.currency,
         printing_method: printingMethod,
-        base_price_cents: kshToCents(pricing.breakdown.basePrice),
-        printing_surcharge_cents: kshToCents(pricing.breakdown.printingSurcharge),
-        quantity_discount_cents: kshToCents(pricing.breakdown.quantityDiscount),
-        design_coverage_adjustment_cents: kshToCents(pricing.breakdown.designCoverageAdjustment),
-        subtotal_cents: kshToCents(pricing.breakdown.subtotal),
-        tax_cents: kshToCents(pricing.breakdown.tax),
-        shipping_cents: kshToCents(pricing.breakdown.shipping),
-        total_cents: kshToCents(pricing.breakdown.total),
+        base_price_cents: dollarsToCents(pricing.breakdown.basePrice),
+        printing_surcharge_cents: dollarsToCents(pricing.breakdown.printingSurcharge),
+        quantity_discount_cents: dollarsToCents(pricing.breakdown.quantityDiscount),
+        design_coverage_adjustment_cents: dollarsToCents(pricing.breakdown.designCoverageAdjustment),
+        subtotal_cents: dollarsToCents(pricing.breakdown.subtotal),
+        tax_cents: dollarsToCents(pricing.breakdown.tax),
+        shipping_cents: dollarsToCents(pricing.breakdown.shipping),
+        total_cents: dollarsToCents(pricing.breakdown.total),
         pricing_breakdown: pricing.breakdown as any,
       };
 
@@ -306,11 +306,11 @@ export const OrderSubmission: React.FC<OrderSubmissionProps> = ({
             <ArrowLeft className="h-4 w-4" />
           </button>
           <div className="min-w-0 flex-1">
-            <h2 className="text-lg sm:text-xl font-bold leading-tight truncate">
+            <h2 className="text-xl sm:text-xl font-bold leading-tight truncate">
               Submit order to manufacturer
             </h2>
-            <p className="text-xs text-muted-foreground">
-              The manufacturer reviews your design first. You only pay once they confirm.
+            <p className="text-medium text-muted-foreground">
+              The manufacturer reviews your design first. You only pay once they confirm the order
             </p>
           </div>
           <button
@@ -390,7 +390,7 @@ export const OrderSubmission: React.FC<OrderSubmissionProps> = ({
                     <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
                       <span className="flex items-center gap-2 text-muted-foreground">
                         <Package className="h-4 w-4 text-primary" />
-                        Min order:{" "}
+                        Minimum order:{" "}
                         <b className="text-foreground">
                           {selectedManufacturerData.minimum_order_quantity} units
                         </b>
@@ -502,11 +502,31 @@ export const OrderSubmission: React.FC<OrderSubmissionProps> = ({
                   </Badge>
                 </div>
 
+                {backPrinted && (
+                  <div className="mb-3 inline-flex rounded-full border border-border bg-background p-1">
+                    {(["front", "back"] as const).map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => setPreviewSide(s)}
+                        className={cn(
+                          "rounded-full px-4 py-1 text-xs font-medium capitalize transition-colors",
+                          previewSide === s
+                            ? "bg-primary text-primary-foreground"
+                            : "text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
                 <div className="rounded-lg overflow-hidden bg-white border border-border">
                   {previewImage ? (
                     <img
                       src={previewImage}
-                      alt="Design preview"
+                      alt={`Design preview (${previewSide})`}
                       className="w-full h-48 object-contain"
                     />
                   ) : (
@@ -515,6 +535,10 @@ export const OrderSubmission: React.FC<OrderSubmissionProps> = ({
                     </div>
                   )}
                 </div>
+
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {backPrinted ? "Printed on: front and back" : "Printed on: front"}
+                </p>
 
                 <div className="mt-3 text-xs text-muted-foreground">
                   <p className="font-medium text-foreground mb-1">Measurements</p>
@@ -545,37 +569,36 @@ export const OrderSubmission: React.FC<OrderSubmissionProps> = ({
                 <dl className="space-y-2 text-sm">
                   <div className="flex justify-between gap-3">
                     <dt className="text-muted-foreground">
-                      Base ({quantity} × {formatKsh(pricing.breakdown.basePrice / quantity)})
+                      Base ({quantity} × {formatUsd(pricing.breakdown.basePrice / quantity)})
                     </dt>
-                    <dd>{formatKsh(pricing.breakdown.basePrice)}</dd>
+                    <dd>{formatUsd(pricing.breakdown.basePrice)}</dd>
                   </div>
                   <div className="flex justify-between gap-3">
                     <dt className="text-muted-foreground">Printing ({printingMethod})</dt>
-                    <dd>{formatKsh(pricing.breakdown.printingSurcharge)}</dd>
+                    <dd>{formatUsd(pricing.breakdown.printingSurcharge)}</dd>
                   </div>
                   {pricing.breakdown.quantityDiscount !== 0 && (
                     <div className="flex justify-between gap-3 text-green-500">
                       <dt>Quantity discount</dt>
-                      <dd>{formatKsh(pricing.breakdown.quantityDiscount)}</dd>
+                      <dd>{formatUsd(pricing.breakdown.quantityDiscount)}</dd>
                     </div>
                   )}
                   <div className="flex justify-between gap-3">
                     <dt className="text-muted-foreground">Tax</dt>
-                    <dd>{formatKsh(pricing.breakdown.tax)}</dd>
+                    <dd>{formatUsd(pricing.breakdown.tax)}</dd>
                   </div>
                   <div className="flex justify-between gap-3">
                     <dt className="text-muted-foreground">Shipping</dt>
-                    <dd>{formatKsh(pricing.breakdown.shipping)}</dd>
+                    <dd>{formatUsd(pricing.breakdown.shipping)}</dd>
                   </div>
                   <div className="flex justify-between gap-3 border-t border-border pt-3 text-base font-bold">
                     <dt>Total</dt>
-                    <dd className="text-primary">{formatKsh(pricing.breakdown.total)}</dd>
+                    <dd className="text-primary">{formatUsd(pricing.breakdown.total)}</dd>
                   </div>
                 </dl>
 
                 <p className="mt-3 text-xs text-muted-foreground">
-                  Final pricing is confirmed by the manufacturer. Bulk discounts apply from 10
-                  items.
+                  Final pricing is confirmed by the manufacturer
                 </p>
               </div>
             </aside>
@@ -597,7 +620,7 @@ export const OrderSubmission: React.FC<OrderSubmissionProps> = ({
             <div className="hidden sm:block mr-auto">
               <p className="text-xs text-muted-foreground">Estimated total</p>
               <p className="text-xl font-bold leading-tight">
-                {formatKsh(pricing.breakdown.total)}
+                {formatUsd(pricing.breakdown.total)}
               </p>
             </div>
             <Button variant="outline" onClick={onClose} className="sm:w-auto">

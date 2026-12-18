@@ -4,12 +4,19 @@ import { useCanvasDrawing } from "@/hooks/useCanvasDrawing";
 import { useCanvasShapes } from "@/hooks/useCanvasShapes";
 import { useCanvasText } from "@/hooks/useCanvasText";
 import { useCanvasImage } from "@/hooks/useCanvasImage";
-import { useTemplates } from "@/hooks/useTemplates";
+import { useTemplates, type Template } from "@/hooks/useTemplates";
 import { useCollageFrames } from "@/hooks/useCollageFrames";
 import { useCanvasHistory } from "@/hooks/useCanvasHistory";
 import { useCanvasFilters } from "@/hooks/useCanvasFilters";
 import { useCanvasGuides } from "@/hooks/useCanvasGuides";
 import { Templates } from "./Templates";
+import { useCatalog, type CatalogProduct, type CatalogVariant } from "@/hooks/useCatalog";
+import {
+  catalogToTemplate,
+  getProductParams,
+  type DesignSides,
+  type SideSnapshot,
+} from "@/lib/catalogTemplate";
 import { ShapeLibrary } from "./ShapeLibrary";
 import { SuggestedDesigns, SuggestedDesign } from "./SuggestedDesigns";
 import { CollageTemplates, CollageLayout } from "./collage/CollageTemplates";
@@ -18,12 +25,12 @@ import { CanvasTopbar } from "./CanvasTopbar";
 import { ThreeDView } from "./ThreeDView";
 import { Measurements } from "./Measurements";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 import { Group, FabricObject, Textbox, Rect, Circle, Canvas as FabricCanvas } from "fabric";
 import ThreeDCanvas from "./ThreeDCanvas";
 
 export { type ActiveTool } from "./Toolbar";
 
-// Extend FabricObject to include custom properties
 interface CustomFabricObject extends FabricObject {
   data?: {
     isMockup?: boolean;
@@ -52,7 +59,6 @@ interface DesignCanvasProps {
   mockupColor?: string;
   onMockupColorChange?: (color: string) => void;
   currentMockup?: any;
-  // Collage controls
   collageGutter?: number;
   onCollageGutterChange?: (value: number) => void;
   collageCornerRadius?: number;
@@ -64,7 +70,6 @@ interface DesignCanvasProps {
   onSwapFrames?: () => void;
   canSwapFrames?: boolean;
   onOpenCollageTemplates?: () => void;
-  // Canvas controls
   zoom?: number;
   onZoomChange?: (zoom: number) => void;
   isPanMode?: boolean;
@@ -78,7 +83,6 @@ interface DesignCanvasProps {
   currentCanvasSize?: { width: number; height: number };
 }
 
-// Declare global window interface for design canvas API
 declare global {
   interface Window {
     designCanvasAPI?: {
@@ -92,11 +96,24 @@ declare global {
       setIsTemplateDrawerOpen: (open: boolean) => void;
       setIsPreviewSheetOpen: (open: boolean) => void;
       applyTemplate: (template: any) => void;
+      getSides: () => DesignSides | null;
       templates: any[];
       currentMockup: any;
     };
   }
 }
+
+type Side = "front" | "back";
+type CatalogSelection = { product: CatalogProduct; variant: CatalogVariant };
+
+const takeSnapshot = (canvas: FabricCanvas): SideSnapshot => {
+  const json = canvas.toObject(["data", "name", "id"]);
+  return {
+    json,
+    image: canvas.toDataURL({ format: "png", quality: 0.8, multiplier: 2 }),
+    hasContent: (json.objects ?? []).some((o: any) => !o.data?.isMockup),
+  };
+};
 
 export const DesignCanvas: React.FC<DesignCanvasProps> = ({
   onCanvasReady,
@@ -111,7 +128,6 @@ export const DesignCanvas: React.FC<DesignCanvasProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  // Use external state when provided, otherwise use internal state
   const [internalDrawingColor, setInternalDrawingColor] = useState("#000000");
   const [internalMockupColor, setInternalMockupColor] = useState("#cccccc");
   const drawingColor = externalDrawingColor || internalDrawingColor;
@@ -144,7 +160,6 @@ export const DesignCanvas: React.FC<DesignCanvasProps> = ({
   const canvasFilters = useCanvasFilters(fabricCanvas);
   const canvasGuides = useCanvasGuides(fabricCanvas);
 
-  // Pass setActiveMockupObject and mockupColor to useTemplates
   const {
     templates,
     isTemplateDrawerOpen,
@@ -154,9 +169,101 @@ export const DesignCanvas: React.FC<DesignCanvasProps> = ({
     changeMockupColor,
   } = useTemplates(fabricCanvas, setActiveMockupObject, mockupColor);
 
+  const { data: catalogProducts, isError: catalogFailed } = useCatalog();
+  const productLoadedFor = useRef<FabricCanvas | null>(null);
+
+  // Front/back state: the saved design of each side lives in sidesRef
+  const [side, setSide] = useState<Side>("front");
+  const [switching, setSwitching] = useState(false);
+  const [selection, setSelection] = useState<CatalogSelection | null>(null);
+  const sidesRef = useRef<{ front?: SideSnapshot; back?: SideSnapshot }>({});
+  const sideRef = useRef<Side>("front");
+
+  const changeSide = (next: Side) => {
+    sideRef.current = next;
+    setSide(next);
+  };
+
+  // Start a new product: clears both sides
+  const startProduct = (tpl: Template, picked: CatalogSelection | null) => {
+    applyTemplate(tpl);
+    sidesRef.current = {};
+    changeSide("front");
+    setSelection(picked);
+    onProductTypeChange?.(tpl.productType);
+    setTimeout(refreshDisplaySize, 350);
+  };
+
+  // loadFromJSON drops the dashed print-area guides, so add them back
+  const restoreGuides = (canvas: FabricCanvas) => {
+    const mockup: any = canvas.getObjects().find((o: any) => o.data?.isMockup);
+    (mockup?.data?.designAreas ?? []).forEach((area: any) => {
+      const guide = new Rect({
+        left: area.x,
+        top: area.y,
+        width: area.width,
+        height: area.height,
+        fill: "transparent",
+        stroke: "#94a3b8",
+        strokeWidth: 1,
+        strokeDashArray: [6, 6],
+        selectable: false,
+        evented: false,
+        excludeFromExport: true,
+      });
+      Object.assign(guide, { name: "design_area_overlay", id: `design_area_${area.id}` });
+      canvas.add(guide);
+    });
+    setActiveMockupObject(mockup ?? null);
+    canvas.renderAll();
+  };
+
+  const switchSide = async (next: Side) => {
+    if (!fabricCanvas || !selection || next === side || switching) return;
+    setSwitching(true);
+    try {
+      sidesRef.current[side] = takeSnapshot(fabricCanvas);
+      const saved = sidesRef.current[next];
+      if (saved) {
+        await fabricCanvas.loadFromJSON(saved.json);
+        restoreGuides(fabricCanvas);
+      } else {
+        const tpl = catalogToTemplate(
+          selection.product,
+          selection.variant,
+          fabricCanvas.getWidth(),
+          fabricCanvas.getHeight(),
+          next,
+        );
+        await applyTemplate(tpl, true);
+      }
+      changeSide(next);
+      setTimeout(refreshDisplaySize, 100);
+    } catch (err) {
+      console.error("Failed to switch side:", err);
+      toast.error("Couldn't switch sides. Please try again.");
+    } finally {
+      setSwitching(false);
+    }
+  };
+
+  // Used by checkout: the current side plus the other side if it was visited
+  const getSides = (): DesignSides | null => {
+    if (!fabricCanvas) return null;
+    const all: { front?: SideSnapshot; back?: SideSnapshot } = {
+      ...sidesRef.current,
+      [sideRef.current]: takeSnapshot(fabricCanvas),
+    };
+    if (!all.front) return null;
+    return { front: all.front, back: all.back ?? null };
+  };
+
   useEffect(() => {
     const cleanup = initCanvas(canvasRef as any);
-    setIsTemplateDrawerOpen(true);
+    const { catalogItem, templateId, designId } = getProductParams();
+    if (!catalogItem && !templateId && !designId) {
+      setIsTemplateDrawerOpen(true);
+    }
     return () => {
       if (typeof cleanup === "function") {
         cleanup();
@@ -177,6 +284,7 @@ export const DesignCanvas: React.FC<DesignCanvasProps> = ({
       changeMockupColor(mockupColor, false);
     }
   }, [mockupColor, currentMockup, changeMockupColor]);
+
   const handleToolClick = (tool: string) => {
     onToolChange?.(tool);
     if (fabricCanvas && (tool === "rectangle" || tool === "circle")) {
@@ -248,7 +356,7 @@ export const DesignCanvas: React.FC<DesignCanvasProps> = ({
     toast.success(`${design.name} ${mode === "add" ? "added to" : "applied to"} canvas!`);
   };
 
-  // Expose functions to parent for sidebar integration
+  // Functions used by the sidebar and the designer page
   useEffect(() => {
     if (fabricCanvas) {
       (window as any).designCanvasAPI = {
@@ -263,11 +371,50 @@ export const DesignCanvas: React.FC<DesignCanvasProps> = ({
         setIsCollageTemplatesOpen,
         setIsPreviewSheetOpen,
         applyTemplate,
+        getSides,
         templates,
         currentMockup: externalCurrentMockup || currentMockup,
       };
     }
   }, [fabricCanvas, templates, currentMockup, externalCurrentMockup]);
+
+  // Product chosen on the Collection page (?catalogItem=17 or ?template=hoodie-classic)
+  useEffect(() => {
+    if (!fabricCanvas || productLoadedFor.current === fabricCanvas) return;
+    const { catalogItem, templateId } = getProductParams();
+    if (!catalogItem && !templateId) return;
+
+    if (templateId) {
+      productLoadedFor.current = fabricCanvas;
+      const tpl = templates.find((t) => t.id === templateId);
+      if (tpl) {
+        startProduct(tpl, null);
+      } else {
+        setIsTemplateDrawerOpen(true);
+      }
+      return;
+    }
+
+    if (catalogFailed) {
+      productLoadedFor.current = fabricCanvas;
+      toast.error("Couldn't load that product. Pick one below.");
+      setIsTemplateDrawerOpen(true);
+      return;
+    }
+    if (!catalogProducts) return;
+
+    productLoadedFor.current = fabricCanvas;
+    for (const product of catalogProducts) {
+      const variant = product.variants.find((v) => v.item_no === catalogItem);
+      if (variant) {
+        const tpl = catalogToTemplate(product, variant, fabricCanvas.getWidth(), fabricCanvas.getHeight());
+        startProduct(tpl, { product, variant });
+        return;
+      }
+    }
+    toast.error("Couldn't find that product. Pick one below.");
+    setIsTemplateDrawerOpen(true);
+  }, [fabricCanvas, catalogProducts, catalogFailed, templates]);
 
   return (
     <div className="w-full h-full flex flex-col">
@@ -284,6 +431,29 @@ export const DesignCanvas: React.FC<DesignCanvasProps> = ({
         onExport={() => {}}
         currentCanvasSize={designSize}
       />
+
+      {selection && (
+        <div className="mt-3 flex justify-center">
+          <div className="inline-flex rounded-full border border-border bg-card p-1">
+            {(["front", "back"] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                disabled={switching}
+                onClick={() => switchSide(s)}
+                className={cn(
+                  "rounded-full px-5 py-1.5 text-sm font-medium capitalize transition-colors disabled:opacity-60",
+                  side === s
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="flex-1 min-h-[420px] md:min-h-[500px] w-full border border-border rounded-2xl bg-muted/20 [background-image:radial-gradient(hsl(0_0%_100%/0.07)_1px,transparent_1px)] [background-size:20px_20px] relative flex items-center justify-center p-4 mt-4 overflow-hidden">
         <canvas
@@ -309,24 +479,21 @@ export const DesignCanvas: React.FC<DesignCanvasProps> = ({
         />
       </div>
 
-      {/* Modals */}
       <Templates
         open={isTemplateDrawerOpen}
         onOpenChange={setIsTemplateDrawerOpen}
         templates={templates}
-        onTemplateSelect={(template) => {
-          applyTemplate(template);
-          if (onProductTypeChange) {
-            onProductTypeChange(template.productType);
-          }
-          // The template picker sheet closes as part of applying a
-          // template, and its closing animation changes how much visible
-          // space the canvas container actually has (especially on
-          // mobile, where it's a large bottom sheet). Re-measure once
-          // that's settled instead of relying only on ResizeObserver,
-          // which can occasionally miss animated size changes.
-          setTimeout(refreshDisplaySize, 350);
+        collection={catalogProducts ?? []}
+        onCollectionSelect={(product, variant) => {
+          const tpl = catalogToTemplate(
+            product,
+            variant,
+            fabricCanvas?.getWidth() ?? 1080,
+            fabricCanvas?.getHeight() ?? 1080,
+          );
+          startProduct(tpl, { product, variant });
         }}
+        onTemplateSelect={(template) => startProduct(template, null)}
       />
 
       <ShapeLibrary
@@ -350,9 +517,7 @@ export const DesignCanvas: React.FC<DesignCanvasProps> = ({
         }}
       />
 
-      {/* Mobile-only: 3D View + Measurements, opened from the bottom toolbar
-          "Preview" button instead of being permanently stacked under the
-          canvas (which is what was pushing content off small screens). */}
+      {/* Mobile: 3D view and measurements, opened from the toolbar */}
       <Sheet open={isPreviewSheetOpen} onOpenChange={setIsPreviewSheetOpen}>
         <SheetContent side="bottom" className="h-[85vh] p-0 md:hidden">
           <SheetHeader className="p-4 border-b">

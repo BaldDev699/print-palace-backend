@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useManufacturer } from "@/hooks/useManufacturer";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent } from "@/components/ui/card";
+import { PageHeader } from "./PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,7 +13,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { ImageIcon, Plus, Upload, Loader2, X } from "lucide-react";
+import { ImageIcon, Plus, Upload, Loader2, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface PortfolioItem {
@@ -35,34 +35,34 @@ export const ManufacturerPortfolioPage: React.FC = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
 
-  // Form state
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("");
   const [tags, setTags] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
+  const fetchPortfolio = async () => {
+    if (!manufacturer) return;
+
+    try {
+      const { data, error } = await supabase
+        .from("manufacturer_portfolio")
+        .select("*")
+        .eq("manufacturer_id", manufacturer.id)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      setPortfolioItems((data || []) as any);
+    } catch (error) {
+      console.error("Error fetching portfolio:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const fetchPortfolio = async () => {
-      if (!manufacturer) return;
-
-      try {
-        const { data, error } = await supabase
-          .from("manufacturer_portfolio")
-          .select("*")
-          .eq("manufacturer_id", manufacturer.id)
-          .order("created_at", { ascending: false });
-
-        if (error) throw error;
-        setPortfolioItems((data || []) as any);
-      } catch (error) {
-        console.error("Error fetching portfolio:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchPortfolio();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [manufacturer]);
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -79,7 +79,6 @@ export const ManufacturerPortfolioPage: React.FC = () => {
     setIsUploading(true);
 
     try {
-      // Upload image
       const fileExt = selectedFile.name.split(".").pop();
       const fileName = `${manufacturer.user_id}/${Date.now()}.${fileExt}`;
 
@@ -89,12 +88,10 @@ export const ManufacturerPortfolioPage: React.FC = () => {
 
       if (uploadError) throw uploadError;
 
-      // Get public URL
       const {
         data: { publicUrl },
       } = supabase.storage.from("manufacturer-portfolio").getPublicUrl(fileName);
 
-      // Create portfolio item
       const { error: insertError } = await supabase.from("manufacturer_portfolio").insert({
         manufacturer_id: manufacturer.id,
         title,
@@ -114,14 +111,13 @@ export const ManufacturerPortfolioPage: React.FC = () => {
         description: "Your portfolio item has been successfully added.",
       });
 
-      // Reset form and refresh
       setTitle("");
       setDescription("");
       setCategory("");
       setTags("");
       setSelectedFile(null);
       setIsDialogOpen(false);
-      window.location.reload();
+      fetchPortfolio();
     } catch (error: any) {
       console.error("Error adding portfolio item:", error);
       toast({
@@ -135,12 +131,13 @@ export const ManufacturerPortfolioPage: React.FC = () => {
   };
 
   const deletePortfolioItem = async (item: PortfolioItem) => {
+    if (!window.confirm(`Delete "${item.title}" from your portfolio?`)) return;
+
     try {
       const { error } = await supabase.from("manufacturer_portfolio").delete().eq("id", item.id);
 
       if (error) throw error;
 
-      // Also delete the image
       const fileName = item.image_url.split("/").pop();
       if (fileName) {
         await supabase.storage
@@ -174,136 +171,148 @@ export const ManufacturerPortfolioPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold flex items-center gap-2">
-          <ImageIcon className="h-8 w-8" />
-          Portfolio
-        </h1>
+      <PageHeader
+        icon={ImageIcon}
+        title="Portfolio"
+        description={`Show customers your best work (${portfolioItems.length} ${
+          portfolioItems.length === 1 ? "item" : "items"
+        })`}
+        actions={
+          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="mr-2 h-4 w-4" />
+                Add Item
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle>Add Portfolio Item</DialogTitle>
+              </DialogHeader>
 
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="h-4 w-4 mr-2" />
-              Add Item
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle>Add Portfolio Item</DialogTitle>
-            </DialogHeader>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <label className="mb-2 block text-sm font-medium">Image</label>
+                  <div className="rounded-xl border-2 border-dashed border-border p-6 text-center transition-colors hover:border-primary/50">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleFileSelect}
+                      className="hidden"
+                      id="image-upload"
+                      required
+                    />
+                    <label htmlFor="image-upload" className="cursor-pointer">
+                      <Upload className="mx-auto mb-2 h-8 w-8 text-muted-foreground" />
+                      <p className="text-sm text-muted-foreground">
+                        {selectedFile ? selectedFile.name : "Click to upload image"}
+                      </p>
+                    </label>
+                  </div>
+                </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="text-sm font-medium mb-2 block">Image</label>
-                <div className="border-2 border-dashed border-border rounded-lg p-6 text-center">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleFileSelect}
-                    className="hidden"
-                    id="image-upload"
+                <div>
+                  <label className="mb-2 block text-sm font-medium">Title</label>
+                  <Input
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="Enter portfolio item title"
                     required
                   />
-                  <label htmlFor="image-upload" className="cursor-pointer">
-                    <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                    <p className="text-sm text-muted-foreground">
-                      {selectedFile ? selectedFile.name : "Click to upload image"}
-                    </p>
-                  </label>
                 </div>
-              </div>
 
-              <div>
-                <label className="text-sm font-medium mb-2 block">Title</label>
-                <Input
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Enter portfolio item title"
-                  required
-                />
-              </div>
+                <div>
+                  <label className="mb-2 block text-sm font-medium">Description</label>
+                  <Textarea
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Describe this work..."
+                    rows={3}
+                  />
+                </div>
 
-              <div>
-                <label className="text-sm font-medium mb-2 block">Description</label>
-                <Textarea
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Describe this work..."
-                  rows={3}
-                />
-              </div>
+                <div>
+                  <label className="mb-2 block text-sm font-medium">Category</label>
+                  <Input
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    placeholder="e.g., T-Shirts, Hoodies, Embroidery"
+                  />
+                </div>
 
-              <div>
-                <label className="text-sm font-medium mb-2 block">Category</label>
-                <Input
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  placeholder="e.g., T-Shirts, Hoodies, Embroidery"
-                />
-              </div>
+                <div>
+                  <label className="mb-2 block text-sm font-medium">Tags</label>
+                  <Input
+                    value={tags}
+                    onChange={(e) => setTags(e.target.value)}
+                    placeholder="custom, screen printing, corporate (comma separated)"
+                  />
+                </div>
 
-              <div>
-                <label className="text-sm font-medium mb-2 block">Tags</label>
-                <Input
-                  value={tags}
-                  onChange={(e) => setTags(e.target.value)}
-                  placeholder="custom, screen printing, corporate (comma separated)"
-                />
-              </div>
-
-              <Button type="submit" className="w-full" disabled={isUploading}>
-                {isUploading ? (
-                  <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Adding...
-                  </>
-                ) : (
-                  "Add to Portfolio"
-                )}
-              </Button>
-            </form>
-          </DialogContent>
-        </Dialog>
-      </div>
+                <Button type="submit" className="w-full" disabled={isUploading}>
+                  {isUploading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Adding...
+                    </>
+                  ) : (
+                    "Add to Portfolio"
+                  )}
+                </Button>
+              </form>
+            </DialogContent>
+          </Dialog>
+        }
+      />
 
       {portfolioItems.length === 0 ? (
-        <Card>
-          <CardContent className="text-center py-12">
-            <ImageIcon className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-            <p className="text-muted-foreground mb-4">No portfolio items yet.</p>
-            <Button onClick={() => setIsDialogOpen(true)}>
-              <Plus className="h-4 w-4 mr-2" />
-              Add Your First Item
-            </Button>
-          </CardContent>
-        </Card>
+        <div className="rounded-2xl border border-dashed border-border py-16 text-center">
+          <ImageIcon className="mx-auto mb-3 h-12 w-12 text-muted-foreground" />
+          <p className="font-medium">No portfolio items yet</p>
+          <p className="mb-5 mt-1 text-sm text-muted-foreground">
+            Add photos of past work so customers can see your quality
+          </p>
+          <Button onClick={() => setIsDialogOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add Your First Item
+          </Button>
+        </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {portfolioItems.map((item) => (
-            <Card key={item.id} className="overflow-hidden group">
-              <div className="relative">
-                <img src={item.image_url} alt={item.title} className="w-full h-48 object-cover" />
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
-                  onClick={() => deletePortfolioItem(item)}
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-              <CardContent className="p-4">
-                <h3 className="font-semibold mb-2">{item.title}</h3>
-                {item.description && (
-                  <p className="text-sm text-muted-foreground mb-2">{item.description}</p>
-                )}
+            <article
+              key={item.id}
+              className="group overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl"
+            >
+              <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+                <img
+                  src={item.image_url}
+                  alt={item.title}
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
                 {item.category && (
-                  <Badge variant="secondary" className="mb-2">
+                  <Badge className="absolute left-3 top-3 border-0 bg-black/60 text-white backdrop-blur">
                     {item.category}
                   </Badge>
                 )}
+                <Button
+                  variant="destructive"
+                  size="icon"
+                  aria-label={`Delete ${item.title}`}
+                  className="absolute right-3 top-3 h-8 w-8 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+                  onClick={() => deletePortfolioItem(item)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+
+              <div className="space-y-2 p-4">
+                <h3 className="font-bold">{item.title}</h3>
+                {item.description && (
+                  <p className="line-clamp-2 text-sm text-muted-foreground">{item.description}</p>
+                )}
                 {item.tags && item.tags.length > 0 && (
-                  <div className="flex flex-wrap gap-1">
+                  <div className="flex flex-wrap gap-1.5 pt-1">
                     {item.tags.map((tag, index) => (
                       <Badge key={index} variant="outline" className="text-xs">
                         {tag}
@@ -311,8 +320,8 @@ export const ManufacturerPortfolioPage: React.FC = () => {
                     ))}
                   </div>
                 )}
-              </CardContent>
-            </Card>
+              </div>
+            </article>
           ))}
         </div>
       )}

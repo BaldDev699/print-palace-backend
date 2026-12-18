@@ -8,6 +8,7 @@ import { DesignCanvas } from "@/components/designer/DesignCanvas";
 import { DesignSidebar } from "@/components/designer/DesignSidebar";
 import { InspectorPanel } from "@/components/designer/InspectorPanel";
 import { OrderSubmission } from "@/components/designer/OrderSubmission";
+import type { DesignSides } from "@/lib/catalogTemplate";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { Canvas as FabricCanvas } from "fabric";
@@ -52,6 +53,7 @@ const DesignerPage = () => {
   const { user } = useAuth();
   const location = useLocation();
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [checkoutSides, setCheckoutSides] = useState<DesignSides | null>(null);
   const [fabricCanvas, setFabricCanvas] = useState<FabricCanvas | null>(null);
   const [measurements, setMeasurements] = useState<Record<string, number>>({});
   const [productType, setProductType] = useState<string>("");
@@ -65,13 +67,7 @@ const DesignerPage = () => {
   const [toolsSheetOpen, setToolsSheetOpen] = useState(false);
   const [inspectorSheetOpen, setInspectorSheetOpen] = useState(false);
 
-  // Radix Dialog/Sheet/Popover content renders via a portal attached
-  // directly to document.body, outside this page's own DOM tree - so a
-  // theme class applied only to this page's root div wouldn't reach them,
-  // leaving things like the Choose Template dialog stuck in the light
-  // theme. Toggling the class on body itself while this page is mounted
-  // covers both cases, and removing it on unmount keeps the rest of the
-  // site completely unaffected.
+  // Dark theme on body so dialogs and sheets match
   useEffect(() => {
     document.body.classList.add("designer-dark");
     return () => {
@@ -79,9 +75,7 @@ const DesignerPage = () => {
     };
   }, []);
 
-  // If we got here via the "Edit" button on a saved design
-  // (/designer?id=...), load that design's actual editable canvas state
-  // back onto the canvas.
+  // Reopen a saved design (/designer?id=...)
   useEffect(() => {
     if (!fabricCanvas) return;
     const params = new URLSearchParams(location.search);
@@ -102,8 +96,6 @@ const DesignerPage = () => {
       return;
     }
 
-    // The template drawer auto-opens on canvas init - close it since we're
-    // restoring an existing design, not starting a fresh one.
     (window as any).designCanvasAPI?.setIsTemplateDrawerOpen?.(false);
 
     fabricCanvas.loadFromJSON(design.canvasJSON).then(() => {
@@ -122,9 +114,12 @@ const DesignerPage = () => {
       toast.error("Please create a design first");
       return;
     }
-    const objects = fabricCanvas.getObjects();
-    const hasUserContent = objects.some((obj) => !(obj as any).data?.isMockup);
-    if (!hasUserContent) {
+    const sides: DesignSides | null = (window as any).designCanvasAPI?.getSides?.() ?? null;
+    if (!sides) {
+      toast.error("Please create a design first");
+      return;
+    }
+    if (!sides.front.hasContent && !sides.back?.hasContent) {
       toast.error("Please add some design elements before checkout");
       return;
     }
@@ -132,6 +127,7 @@ const DesignerPage = () => {
       toast.error("Please select a product template first");
       return;
     }
+    setCheckoutSides(sides);
     setIsCheckoutOpen(true);
   };
 
@@ -139,9 +135,6 @@ const DesignerPage = () => {
     if (!fabricCanvas) return;
     const thumbnail = fabricCanvas.toDataURL({ format: "png", quality: 0.8, multiplier: 0.5 });
     const currentDate = new Date().toISOString().split("T")[0];
-    // Store the actual editable canvas state (not just a flat thumbnail)
-    // so this design can be loaded back onto the canvas via the load
-    // effect above, when the user clicks "Edit" from their profile page.
     const canvasJSON = fabricCanvas.toObject(["data", "name", "id"]);
     const newDesign = {
       id: `design-${Date.now()}`,
@@ -184,7 +177,6 @@ const DesignerPage = () => {
   const handleOpenPreview = () =>
     (window as any).designCanvasAPI?.setIsPreviewSheetOpen?.(true);
 
-  // The sidebar component (reused for desktop rail and mobile sheet)
   const sidebar = (
     <DesignSidebar
       activeTool={activeTool as any}
@@ -220,8 +212,8 @@ const DesignerPage = () => {
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
             <h1 className="text-lg md:text-xl font-bold leading-tight">Design Studio</h1>
-            <p className="hidden sm:block text-xs text-muted-foreground">
-              Pick a template, add your artwork, then send it to a manufacturer.
+            <p className="hidden sm:block text-lg text-muted-foreground">
+              Browse a template, add your artwork, then send it to a manufacturer
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -248,7 +240,6 @@ const DesignerPage = () => {
 
       {/* Main workspace */}
       <div className="flex flex-1 overflow-y-auto md:overflow-hidden">
-        {/* Desktop sidebar */}
         <div className="hidden md:flex">{sidebar}</div>
 
         <main className="flex-1 flex flex-col min-w-0">
@@ -267,11 +258,10 @@ const DesignerPage = () => {
           </div>
         </main>
 
-        {/* Desktop inspector */}
         <div className="hidden lg:flex">{inspector}</div>
       </div>
 
-      {/* Mobile bottom toolbar: floating pill */}
+      {/* Mobile bottom toolbar */}
       <div className="md:hidden fixed bottom-3 inset-x-3 z-40 rounded-2xl border border-border bg-card shadow-2xl pb-[env(safe-area-inset-bottom)]">
         <div className="grid grid-cols-6 gap-1 p-1.5">
           <MobileNavItem
@@ -297,7 +287,6 @@ const DesignerPage = () => {
         </div>
       </div>
 
-      {/* Sheets (opened from the bar above) */}
       <Sheet open={toolsSheetOpen} onOpenChange={setToolsSheetOpen}>
         <SheetContent side="bottom" className="h-[80vh] p-0 rounded-t-2xl md:hidden">
           <SheetHeader className="p-4 border-b">
@@ -320,9 +309,10 @@ const DesignerPage = () => {
         <Footer />
       </div>
 
-      {isCheckoutOpen && (
+      {isCheckoutOpen && checkoutSides && (
         <OrderSubmission
           fabricCanvas={fabricCanvas}
+          sides={checkoutSides}
           measurements={measurements}
           productType={productType}
           printingMethod={printingMethod}

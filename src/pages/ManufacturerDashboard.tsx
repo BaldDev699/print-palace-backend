@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import { ManufacturerForm } from "@/components/manufacturers/ManufacturerForm";
 import { OrderModal } from "@/components/orders/OrderModal";
 import { useAuth } from "@/contexts/AuthContext";
-import { formatKsh } from "@/lib/pricing";
+import { formatUsd } from "@/lib/pricing";
 
 interface Manufacturer {
   id: string;
@@ -261,7 +261,7 @@ const ManufacturerDashboard = () => {
                                     <Calendar className="h-4 w-4" />
                                     {new Date(order.created_at).toLocaleDateString()}
                                   </span>
-                                  <span>Total: {formatKsh(order.total_cents / 100)}</span>
+                                  <span>Total: {formatUsd(order.total_cents / 100)}</span>
                                 </div>
                                 {order.notes && (
                                   <p className="text-sm text-muted-foreground">{order.notes}</p>

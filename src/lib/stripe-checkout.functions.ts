@@ -53,7 +53,7 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
 
     const host = getRequestHost();
     const origin = `https://${host}`;
-    const currency = (order.currency || "kes").toLowerCase();
+    const currency = "usd";
     const commissionRate = manufacturer.commission_rate ?? 0.1;
     const applicationFeeAmount = Math.round(order.total_cents * commissionRate);
 

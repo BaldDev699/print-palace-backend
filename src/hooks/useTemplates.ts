@@ -87,8 +87,6 @@ export interface Template {
 }
 
 // Fallback shape-based mockup for templates without a real product photo
-// (currently: scrubs, jumpsuit, apron - their thumbnail is still a
-// placeholder). Kept as-is from the original implementation.
 function createShapeMockup(productType: Template["productType"], defaultColor: string): FabricObject {
   const base = { fill: defaultColor, stroke: "#e5e7eb", strokeWidth: 2 };
 
@@ -668,6 +666,7 @@ export const useTemplates = (
 
   const changeMockupColor = (color: string, notify: boolean = false) => {
     if (!fabricCanvas || !currentMockup) return;
+    if ((currentMockup as any).data?.templateId?.startsWith("catalog-")) return;
 
     const isImageMockup = currentMockup.type === "image";
 
@@ -697,7 +696,7 @@ export const useTemplates = (
     }
   };
 
-  const applyTemplate = async (template: Template) => {
+  const applyTemplate = async (template: Template, silent = false) => {
     if (!fabricCanvas) return;
 
     // Clear existing mockup first
@@ -805,7 +804,7 @@ export const useTemplates = (
     setCurrentMockup(customMockup);
     setActiveMockupObject(customMockup);
 
-    toast.success(`Applied ${template.name} template! Ready for customization.`);
+    if (!silent) toast.success(`Applied ${template.name} template! Ready for customization.`);
     setIsTemplateDrawerOpen(false);
   };
 

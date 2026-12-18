@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CatalogRouteImport } from './routes/catalog'
 import { Route as CollectionRouteImport } from './routes/collection'
 import { Route as DesignerRouteImport } from './routes/designer'
 import { Route as ManufacturerRouteImport } from './routes/manufacturer'
@@ -43,6 +44,11 @@ const AdminRoute = AdminRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CatalogRoute = CatalogRouteImport.update({
+  id: '/catalog',
+  path: '/catalog',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CollectionRoute = CollectionRouteImport.update({
@@ -135,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
+  '/catalog': typeof CatalogRoute
   '/collection': typeof CollectionRoute
   '/designer': typeof DesignerRoute
   '/manufacturer': typeof ManufacturerRouteWithChildren
@@ -157,6 +164,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
+  '/catalog': typeof CatalogRoute
   '/collection': typeof CollectionRoute
   '/designer': typeof DesignerRoute
   '/manufacturer-dashboard': typeof ManufacturerDashboardRoute
@@ -179,6 +187,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
+  '/catalog': typeof CatalogRoute
   '/collection': typeof CollectionRoute
   '/designer': typeof DesignerRoute
   '/manufacturer': typeof ManufacturerRouteWithChildren
@@ -203,6 +212,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/auth'
+    | '/catalog'
     | '/collection'
     | '/designer'
     | '/manufacturer'
@@ -225,6 +235,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/auth'
+    | '/catalog'
     | '/collection'
     | '/designer'
     | '/manufacturer-dashboard'
@@ -246,6 +257,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/auth'
+    | '/catalog'
     | '/collection'
     | '/designer'
     | '/manufacturer'
@@ -269,6 +281,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   AuthRoute: typeof AuthRoute
+  CatalogRoute: typeof CatalogRoute
   CollectionRoute: typeof CollectionRoute
   DesignerRoute: typeof DesignerRoute
   ManufacturerRoute: typeof ManufacturerRouteWithChildren
@@ -304,6 +317,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/catalog': {
+      id: '/catalog'
+      path: '/catalog'
+      fullPath: '/catalog'
+      preLoaderRoute: typeof CatalogRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/collection': {
@@ -452,6 +472,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   AuthRoute: AuthRoute,
+  CatalogRoute: CatalogRoute,
   CollectionRoute: CollectionRoute,
   DesignerRoute: DesignerRoute,
   ManufacturerRoute: ManufacturerRouteWithChildren,

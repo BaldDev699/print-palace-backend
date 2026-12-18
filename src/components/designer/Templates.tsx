@@ -7,6 +7,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Template } from "@/hooks/useTemplates";
+import type { CatalogProduct, CatalogVariant } from "@/hooks/useCatalog";
+import { swatchStyle } from "@/lib/catalogTemplate";
 import { Input } from "@/components/ui/input";
 import { Star, Search, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -16,24 +18,92 @@ interface TemplatesProps {
   onOpenChange: (open: boolean) => void;
   templates: Template[];
   onTemplateSelect: (template: Template) => void;
+  // Lipiza Kisasi pieces from the Collection
+  collection?: CatalogProduct[];
+  onCollectionSelect?: (product: CatalogProduct, variant: CatalogVariant) => void;
 }
+
+const COLLECTION_PILL = "Lipiza Kisasi";
+
+const CollectionCard = ({
+  product,
+  onSelect,
+}: {
+  product: CatalogProduct;
+  onSelect: (product: CatalogProduct, variant: CatalogVariant) => void;
+}) => {
+  const [idx, setIdx] = useState(0);
+  const v = product.variants[idx];
+  return (
+    <div className="group text-left rounded-xl border border-border bg-card overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:border-primary hover:shadow-lg">
+      <button
+        type="button"
+        onClick={() => onSelect(product, v)}
+        className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <div className="relative aspect-square overflow-hidden bg-white">
+          <img
+            src={v.front_url}
+            alt={`${product.name} - ${v.color}`}
+            loading="lazy"
+            className="h-full w-full object-contain p-3 transition-transform duration-300 group-hover:scale-105"
+          />
+        </div>
+        <div className="px-3 pt-3">
+          <p className="text-sm font-semibold text-foreground truncate">{product.name}</p>
+          <p className="text-xs text-muted-foreground truncate">
+            {product.category} · {v.color}
+          </p>
+        </div>
+      </button>
+      <div className="flex flex-wrap gap-1.5 px-3 pb-3 pt-2">
+        {product.variants.slice(0, 8).map((variant, i) => (
+          <button
+            key={variant.id}
+            type="button"
+            title={variant.color}
+            aria-label={variant.color}
+            onClick={() => setIdx(i)}
+            className={cn(
+              "h-4 w-4 rounded-full border border-white/30 transition-transform hover:scale-110",
+              i === idx && "ring-2 ring-primary ring-offset-1 ring-offset-card",
+            )}
+            style={swatchStyle(variant.color)}
+          />
+        ))}
+        {product.variants.length > 8 && (
+          <span className="text-[10px] text-muted-foreground">+{product.variants.length - 8}</span>
+        )}
+      </div>
+    </div>
+  );
+};
 
 export const Templates: React.FC<TemplatesProps> = ({
   open,
   onOpenChange,
   templates,
   onTemplateSelect,
+  collection = [],
+  onCollectionSelect,
 }) => {
   const [category, setCategory] = useState<string>("all");
   const [query, setQuery] = useState("");
 
   const categories = useMemo(
-    () => ["all", "popular", ...Array.from(new Set(templates.map((t) => t.category)))],
-    [templates],
+    () => [
+      "all",
+      "popular",
+      ...(collection.length ? [COLLECTION_PILL] : []),
+      ...Array.from(new Set(templates.map((t) => t.category))),
+    ],
+    [templates, collection.length],
   );
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+  const q = query.trim().toLowerCase();
+
+  const filteredTemplates = useMemo(() => {
+    if (category === COLLECTION_PILL) return [];
     return templates.filter((t) => {
       const inCategory =
         category === "all" ? true : category === "popular" ? t.popular : t.category === category;
@@ -44,12 +114,30 @@ export const Templates: React.FC<TemplatesProps> = ({
         t.tags.some((tag) => tag.toLowerCase().includes(q));
       return inCategory && matchesQuery;
     });
-  }, [templates, category, query]);
+  }, [templates, category, q]);
+
+  const filteredCollection = useMemo(() => {
+    if (category !== "all" && category !== COLLECTION_PILL) return [];
+    return collection.filter(
+      (p) =>
+        !q ||
+        p.name.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q) ||
+        p.variants.some((v) => v.color.toLowerCase().includes(q)),
+    );
+  }, [collection, category, q]);
 
   const handleSelect = (template: Template) => {
     onTemplateSelect(template);
     onOpenChange(false);
   };
+
+  const handleCollectionSelect = (product: CatalogProduct, variant: CatalogVariant) => {
+    onCollectionSelect?.(product, variant);
+    onOpenChange(false);
+  };
+
+  const nothing = filteredTemplates.length === 0 && filteredCollection.length === 0;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -60,7 +148,7 @@ export const Templates: React.FC<TemplatesProps> = ({
             Choose your product
           </DialogTitle>
           <DialogDescription>
-            Pick a template to start designing. You can switch any time.
+            Pick a product to start designing. You can switch any time.
           </DialogDescription>
         </DialogHeader>
 
@@ -71,7 +159,7 @@ export const Templates: React.FC<TemplatesProps> = ({
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search products (e.g. hoodie, banner, mug)"
+              placeholder="Search products (e.g. hoodie, jacket, banner, black)"
               className="pl-9 h-11 rounded-xl"
             />
           </div>
@@ -97,9 +185,13 @@ export const Templates: React.FC<TemplatesProps> = ({
 
         {/* Grid */}
         <div className="flex-1 min-h-0 overflow-y-auto px-6 py-5">
-          {filtered.length > 0 ? (
+          {!nothing ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-              {filtered.map((template) => {
+              {filteredCollection.map((product) => (
+                <CollectionCard key={product.id} product={product} onSelect={handleCollectionSelect} />
+              ))}
+
+              {filteredTemplates.map((template) => {
                 const hasPhoto = !!template.thumbnail && template.thumbnail !== "/placeholder.svg";
                 return (
                   <button

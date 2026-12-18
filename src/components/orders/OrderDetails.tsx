@@ -15,7 +15,7 @@ import { Separator } from "@/components/ui/separator";
 import { Package, Clock, Calendar, MapPin, CreditCard, Truck, Calculator } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { formatKsh } from "@/lib/pricing";
+import { formatUsd } from "@/lib/pricing";
 import { createCheckoutSession } from "@/lib/stripe-checkout.functions";
 import { OrderChat } from "./OrderChat";
 
@@ -82,7 +82,7 @@ export const OrderDetails: React.FC<OrderDetailsProps> = ({
     let estimate = 0;
 
     if (location.includes("nairobi")) {
-      estimate = 500; // 5 KSh in cents
+      estimate = 500; // $5 in cents
     } else if (location.includes("mombasa") || location.includes("kisumu")) {
       estimate = 800;
     } else if (location.includes("kenya")) {
@@ -92,7 +92,7 @@ export const OrderDetails: React.FC<OrderDetailsProps> = ({
     }
 
     setEstimatedShipping(estimate);
-    toast.success(`Shipping estimated at ${formatKsh(estimate / 100)}`);
+    toast.success(`Shipping estimated at ${formatUsd(estimate / 100)}`);
   };
 
   const updateOrderStatus = async (newStatus: string) => {
@@ -170,7 +170,7 @@ export const OrderDetails: React.FC<OrderDetailsProps> = ({
             </div>
             <div className="flex items-center gap-2">
               <CreditCard className="h-4 w-4 text-muted-foreground" />
-              <span>Total: {formatKsh(order.total_cents / 100)}</span>
+              <span>Total: {formatUsd(order.total_cents / 100)}</span>
             </div>
             <div className="flex items-center gap-2">
               <Truck className="h-4 w-4 text-muted-foreground" />
@@ -178,15 +178,28 @@ export const OrderDetails: React.FC<OrderDetailsProps> = ({
             </div>
           </div>
 
-          {order.design_data?.image && (
+                    {order.design_data?.image && (
             <div>
               <h4 className="font-medium mb-2">Design Preview</h4>
-              <div className="border rounded overflow-hidden bg-white max-w-md">
-                <img
-                  src={order.design_data.image}
-                  alt="Order design"
-                  className="w-full h-48 object-contain"
-                />
+              <div className="flex flex-wrap gap-3">
+                {[
+                  ["Front", order.design_data.image],
+                  ["Back", order.design_data.back?.image],
+                ].map(
+                  ([label, src]) =>
+                    src && (
+                      <div key={label} className="min-w-[10rem] max-w-[14rem] flex-1">
+                        <p className="text-xs text-muted-foreground mb-1">{label}</p>
+                        <div className="border rounded overflow-hidden bg-white">
+                          <img
+                            src={src}
+                            alt={`Order design ${label.toLowerCase()}`}
+                            className="w-full h-48 object-contain"
+                          />
+                        </div>
+                      </div>
+                    ),
+                )}
               </div>
             </div>
           )}
@@ -252,7 +265,7 @@ export const OrderDetails: React.FC<OrderDetailsProps> = ({
                 className="w-full"
               >
                 <CreditCard className="h-4 w-4 mr-2" />
-                {loading ? "Starting checkout…" : `Pay ${formatKsh(order.total_cents / 100)}`}
+                {loading ? "Starting checkout…" : `Pay ${formatUsd(order.total_cents / 100)}`}
               </Button>
             </div>
           )}
@@ -301,7 +314,7 @@ export const OrderDetails: React.FC<OrderDetailsProps> = ({
               {estimatedShipping > 0 && (
                 <div className="p-3 bg-muted rounded">
                   <p className="text-sm">
-                    Estimated shipping cost: <strong>{formatKsh(estimatedShipping / 100)}</strong>
+                    Estimated shipping cost: <strong>{formatUsd(estimatedShipping / 100)}</strong>
                   </p>
                 </div>
               )}

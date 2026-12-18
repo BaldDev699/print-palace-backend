@@ -14,7 +14,7 @@ export interface PricingResult {
   currency: string;
 }
 
-// Base unit prices in KSh
+// Base unit prices in USD
 const BASE_PRICES: Record<string, number> = {
   "t-shirt": 800,
   hoodie: 2000,
@@ -40,7 +40,7 @@ const BASE_PRICES: Record<string, number> = {
 };
 
 // Printing method surcharge, as a percentage of the item's base price
-// (previously a fixed KSh amount per unit).
+// (previously a fixed dollar amount per unit).
 const PRINTING_SURCHARGE_RATES: Record<string, number> = {
   DTG: 0.5,
   "No Cut": 0.25,
@@ -114,21 +114,21 @@ export function calculatePricing(
       shipping,
       total,
     },
-    currency: "KSh",
+    currency: "USD",
   };
 }
 
-// Convert KSh to cents for database storage
-export function kshToCents(ksh: number): number {
-  return Math.round(ksh * 100);
+// Convert dollars to cents for database storage
+export function dollarsToCents(dollars: number): number {
+  return Math.round(dollars * 100);
 }
 
-// Convert cents to KSh for display
-export function centsToKsh(cents: number): number {
+// Convert cents to dollars for display
+export function centsToDollars(cents: number): number {
   return cents / 100;
 }
 
 // Format currency for display
-export function formatKsh(amount: number): string {
-  return `KSh ${amount.toLocaleString("en-KE", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+export function formatUsd(amount: number): string {
+  return `$${amount.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 }

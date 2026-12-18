@@ -1,15 +1,9 @@
 import React from "react";
-import { Link } from "@/lib/router-compat";
-import { Mail, Phone, MapPin, Instagram, Facebook} from "lucide-react";
+import { Link, useLocation } from "@/lib/router-compat";
+import { Mail, Phone, MapPin, Instagram, Facebook } from "lucide-react";
 
 const XIcon = ({ size = 24, ...props }) => (
-  <svg 
-    width={size} 
-    height={size} 
-    viewBox="0 0 24 24" 
-    fill="currentColor" 
-    {...props}
-  >
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" {...props}>
     <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
   </svg>
 );
@@ -20,103 +14,144 @@ const socials = [
   { name: "X", icon: XIcon, href: "https://x.com/" },
 ];
 
+const exploreLinks = [
+  { label: "Home", to: "/" },
+  { label: "Collection", to: "/collection" },
+  { label: "Manufacturers", to: "/manufacturers" },
+  { label: "Design Studio", to: "/designer" },
+];
+
+const companyLinks = [
+  { label: "How It Works", scrollTo: "#how-it-works" },
+  { label: "About Us", scrollTo: "#about-us" },
+  { label: "FAQ", scrollTo: "#faq" },
+  { label: "Sign In", to: "/auth" },
+];
+
+const linkClass = "text-sm text-neutral-400 transition-colors hover:text-white";
+const headingClass = "mb-4 text-xs font-bold uppercase tracking-[0.18em] text-white";
+
 const Footer = () => {
+  const location = useLocation();
+
+  const scrollToSection = (e: React.MouseEvent, target: string) => {
+    if (location.pathname !== "/") return;
+    e.preventDefault();
+    document.querySelector(target)?.scrollIntoView({ behavior: "smooth" });
+  };
+
   return (
-    <footer id="contact">
-      {/* Main footer */}
-      <div className="bg-neutral-950 text-neutral-400">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-14">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
-            {/* Brand */}
-            <div>
-              <h3 className="text-3xl font-bold text-white mb-4">
-                roge<span className="text-primary">.</span>
-              </h3>
-              <p className="text-sm leading-relaxed mb-5">
-                Your partner for high-quality custom printing. We bring your designs to life.
-              </p>
-              <div className="flex gap-3">
-                {socials.map(({ name, icon: Icon, href }) => (
-                  <a
-                    key={name}
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Roge on ${name}`}
-                    title={name}
-                    className="h-9 w-9 rounded-full border border-white/15 flex items-center justify-center hover:bg-primary hover:border-primary hover:text-white transition-colors"
-                  >
-                    <Icon className="h-4 w-4" />
-                  </a>
-                ))}
-              </div>
-            </div>
+    <footer id="contact" className="relative overflow-hidden bg-neutral-950 text-neutral-400">
+      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent" />
 
-            {/* Quick links */}
-            <div>
-              <h4 className="text-sm font-semibold uppercase tracking-widest text-white mb-5">
-                Quick Links
-              </h4>
-              <ul className="space-y-3 text-sm">
-                <li><Link to="/" className="hover:text-primary transition-colors">Home</Link></li>
-                <li><Link to="/collection" className="hover:text-primary transition-colors">Collection</Link></li>
-                <li><Link to="/manufacturers" className="hover:text-primary transition-colors">Manufacturers</Link></li>
-                <li><a href="/#how-it-works" className="hover:text-primary transition-colors">How It Works</a></li>
-                <li><a href="/#faq" className="hover:text-primary transition-colors">FAQ</a></li>
-              </ul>
+      <div className="container relative mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-8 py-10 lg:grid-cols-12 lg:gap-x-8 lg:py-12">
+          {/* Brand */}
+          <div className="col-span-2 lg:col-span-4">
+            <Link
+              to="/"
+              className="text-3xl font-extrabold tracking-tighter text-white [font-family:var(--font-heading)]"
+            >
+              roge<span className="text-primary">.</span>
+            </Link>
+            <p className="mt-3 max-w-xs text-sm leading-relaxed">
+              Custom printing made simple. Pick a piece, add your artwork, and we bring it to life.
+            </p>
+            <div className="mt-4 flex items-center gap-2.5">
+              {socials.map(({ name, icon: Icon, href }) => (
+                <a
+                  key={name}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Roge on ${name}`}
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-neutral-300 transition-all hover:-translate-y-0.5 hover:border-primary hover:bg-primary hover:text-white"
+                >
+                  <Icon className="h-4 w-4" />
+                </a>
+              ))}
             </div>
+          </div>
 
-            {/* Products */}
-            <div>
-              <h4 className="text-sm font-semibold uppercase tracking-widest text-white mb-5">
-                Products
-              </h4>
-              <ul className="space-y-3 text-sm">
-                {["T-Shirts", "Hoodies", "Caps", "Banners & Flags", "Business Cards"].map((p) => (
-                  <li key={p}>
-                    <Link to="/designer" className="hover:text-primary transition-colors">
-                      {p}
+          {/* Explore */}
+          <div className="lg:col-span-2 lg:col-start-6">
+            <h4 className={headingClass}>Explore</h4>
+            <ul className="space-y-2.5">
+              {exploreLinks.map((item) => (
+                <li key={item.label}>
+                  <Link to={item.to} className={linkClass}>
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Company */}
+          <div className="lg:col-span-2">
+            <h4 className={headingClass}>Company</h4>
+            <ul className="space-y-2.5">
+              {companyLinks.map((item) => (
+                <li key={item.label}>
+                  {item.scrollTo ? (
+                    <Link
+                      to="/"
+                      state={{ scrollTo: item.scrollTo }}
+                      onClick={(e) => scrollToSection(e, item.scrollTo!)}
+                      className={linkClass}
+                    >
+                      {item.label}
                     </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
+                  ) : (
+                    <Link to={item.to!} className={linkClass}>
+                      {item.label}
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
 
-            {/* Contact */}
-            <div>
-              <h4 className="text-sm font-semibold uppercase tracking-widest text-white mb-5">
-                Contact Us
-              </h4>
-              <ul className="space-y-4 text-sm">
-                <li className="flex items-start gap-3">
-                  <Mail className="h-4 w-4 mt-0.5 text-primary shrink-0" />
-                  <a href="mailto:rogeprints@gmail.com" className="hover:text-primary transition-colors">
-                    rogeprints@gmail.com
-                  </a>
-                </li>
-                <li className="flex items-start gap-3">
-                  <Phone className="h-4 w-4 mt-0.5 text-primary shrink-0" />
-                  <a href="tel:+2222222220" className="hover:text-primary transition-colors">
-                    +222 222 2220
-                  </a>
-                </li>
-                <li className="flex items-start gap-3">
-                  <MapPin className="h-4 w-4 mt-0.5 text-primary shrink-0" />
-                  <span>Worldwide</span>
-                </li>
-              </ul>
-            </div>
+          {/* Contact */}
+          <div className="col-span-2 lg:col-span-3">
+            <h4 className={headingClass}>Contact</h4>
+            <ul className="space-y-2.5 text-sm">
+              <li>
+                <a
+                  href="mailto:rogeprints@gmail.com"
+                  className="flex items-center gap-2.5 transition-colors hover:text-white"
+                >
+                  <Mail className="h-4 w-4 shrink-0 text-primary" />
+                  rogeprints@gmail.com
+                </a>
+              </li>
+              <li>
+                <a
+                  href="tel:+2222222220"
+                  className="flex items-center gap-2.5 transition-colors hover:text-white"
+                >
+                  <Phone className="h-4 w-4 shrink-0 text-primary" />
+                  +222 222 2220
+                </a>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <MapPin className="h-4 w-4 shrink-0 text-primary" />
+                Worldwide
+              </li>
+            </ul>
           </div>
         </div>
 
         {/* Bottom bar */}
-        <div className="border-t border-white/10">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm">
-            <p>&copy; {new Date().getFullYear()} roge. All rights reserved.</p>
-            <p className="space-x-4">
-              <a href="#" className="hover:text-primary transition-colors">Privacy</a>
-              <a href="#" className="hover:text-primary transition-colors">Terms</a>
-            </p>
+        <div className="flex flex-col items-center justify-between gap-2 border-t border-white/10 py-4 text-xs sm:flex-row">
+          <p>&copy; {new Date().getFullYear()} roge. All rights reserved.</p>
+          <div className="flex items-center gap-5">
+            <a href="#" className="transition-colors hover:text-white">
+              Privacy
+            </a>
+            <a href="#" className="transition-colors hover:text-white">
+              Terms
+            </a>
           </div>
         </div>
       </div>

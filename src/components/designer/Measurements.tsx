@@ -130,13 +130,13 @@ export const Measurements: React.FC<MeasurementsProps> = ({ onMeasurementsChange
       </DialogTrigger>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Garment Measurements</DialogTitle>
+          <DialogTitle className="text-muted-foreground">Garment Measurements</DialogTitle>
         </DialogHeader>
 
         <div className="mt-4 mb-6">
-          <Label htmlFor="size-preset">Size Preset</Label>
+          <Label htmlFor="size-preset" className="text-muted-foreground">Size Preset</Label>
           <Select onValueChange={handleSizePresetChange} defaultValue="Medium">
-            <SelectTrigger id="size-preset" className="w-full mt-1">
+            <SelectTrigger id="size-preset" className="w-full mt-1 text-muted-foreground">
               <SelectValue placeholder="Choose a size" />
             </SelectTrigger>
             <SelectContent>
@@ -153,7 +153,9 @@ export const Measurements: React.FC<MeasurementsProps> = ({ onMeasurementsChange
           {measurementTypes.map((measurement) => (
             <div key={measurement.name} className="space-y-2">
               <div className="flex justify-between">
-                <Label htmlFor={measurement.name}>{formatDisplayName(measurement.name)}</Label>
+                <Label htmlFor={measurement.name} className="text-muted-foreground">
+                  {formatDisplayName(measurement.name)}
+                </Label>
                 <span className="text-sm text-muted-foreground">
                   {measurements[measurement.name]} {measurement.unit}
                 </span>

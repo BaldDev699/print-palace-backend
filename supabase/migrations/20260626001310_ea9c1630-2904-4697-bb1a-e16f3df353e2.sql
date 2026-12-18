@@ -123,7 +123,7 @@ CREATE TABLE public.orders (
   quantity INTEGER NOT NULL DEFAULT 1,
   status TEXT NOT NULL DEFAULT 'pending',
   notes TEXT,
-  currency TEXT NOT NULL DEFAULT 'KSh',
+  currency TEXT NOT NULL DEFAULT 'USD',
   printing_method TEXT,
   base_price_cents INTEGER NOT NULL DEFAULT 0,
   printing_surcharge_cents INTEGER NOT NULL DEFAULT 0,
