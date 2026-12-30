@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "@/lib/router-compat";
-import ProductCard from "./ProductCard";
+import ProductCard from "@/components/home/ProductCard";
 import { useCatalog } from "@/hooks/useCatalog";
 import customTshirtMockup from "@/assets/custom-tshirt-mockup.jpg";
 import customHoodieMockup from "@/assets/custom-hoodie-mockup.jpg";
@@ -41,18 +41,21 @@ const ProductShowcase = () => {
   );
 
   return (
-    <section id="products" className="py-16 lg:py-24 bg-background">
+    <section id="products" className="bg-[#fffbf8] py-20 text-[#1f1a17] lg:py-28">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-12">
-          <span className="text-xs font-semibold uppercase tracking-widest text-primary">
-            Our products
-          </span>
-          <h2 className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
-            What Would You Like to Print?
+        <div className="mb-14 flex flex-wrap items-end justify-between gap-4">
+          <h2 className="max-w-xl text-4xl font-medium leading-[1.05] tracking-[-0.02em] sm:text-5xl">
+            What would you like to <span className="italic text-primary">print?</span>
           </h2>
+          <Link
+            to="/collection"
+            className="text-base font-semibold text-[#1f1a17] underline decoration-primary decoration-2 underline-offset-8 transition-colors hover:text-primary"
+          >
+            View the full collection
+          </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 gap-x-8 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
           {featured.length > 0
             ? featured.map((p) => {
                 const v = p.variants[0];
@@ -64,21 +67,12 @@ const ProductShowcase = () => {
                     description={`${n} ${n === 1 ? "colour" : "colours"} · ${p.category}`}
                     imageUrl={v.front_url}
                     backImageUrl={v.back_url}
-                    link="/catalog"
+                    link="/collection"
                     fit="contain"
                   />
                 );
               })
             : fallback.map((p) => <ProductCard key={p.title} {...p} />)}
-        </div>
-
-        <div className="mt-12 text-center">
-          <Link
-            to="/collection"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-          >
-            View the full collection
-          </Link>
         </div>
       </div>
     </section>

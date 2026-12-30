@@ -1,5 +1,4 @@
 import React from "react";
-import { ArrowUpRight } from "lucide-react";
 import { Link } from "@/lib/router-compat";
 
 interface ProductCardProps {
@@ -8,7 +7,7 @@ interface ProductCardProps {
   imageUrl: string;
   backImageUrl?: string; // shown on hover
   link?: string;
-  fit?: "cover" | "contain"; // "contain" for white cut-out product shots
+  fit?: "cover" | "contain"; // "contain" for white-background product shots
 }
 
 const ProductCard: React.FC<ProductCardProps> = ({
@@ -16,54 +15,44 @@ const ProductCard: React.FC<ProductCardProps> = ({
   description,
   imageUrl,
   backImageUrl,
-  link = "/designer",
+  link = "/collection",
   fit = "cover",
 }) => {
   const contain = fit === "contain";
   const imgClass = contain
-    ? "absolute inset-0 h-full w-full object-contain p-6 pb-32"
+    ? "absolute inset-0 h-full w-full object-contain p-6 mix-blend-multiply"
     : "absolute inset-0 h-full w-full object-cover";
 
   return (
-    <Link
-      to={link}
-      className={`group relative block aspect-[4/5] overflow-hidden rounded-2xl shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-        contain ? "bg-white" : "bg-neutral-900"
-      }`}
-    >
-      {/* Front image */}
-      <img
-        src={imageUrl}
-        alt={title}
-        loading="lazy"
-        className={`${imgClass} transition-all duration-700 ${
-          backImageUrl ? "group-hover:opacity-0" : contain ? "group-hover:scale-105" : "group-hover:scale-110"
-        }`}
-      />
-
-      {/* Back image: fades in on hover */}
-      {backImageUrl && (
+    <Link to={link} className="group block focus-visible:outline-none">
+      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-[#f3e9de] ring-primary ring-offset-2 ring-offset-[#fffbf8] group-focus-visible:ring-2">
         <img
-          src={backImageUrl}
-          alt={`${title} (back)`}
+          src={imageUrl}
+          alt={title}
           loading="lazy"
-          className={`${imgClass} opacity-0 transition-opacity duration-700 group-hover:opacity-100`}
+          className={`${imgClass} transition-all duration-700 ${
+            backImageUrl ? "group-hover:opacity-0" : "group-hover:scale-105"
+          }`}
         />
-      )}
 
-      {/* Gradient so the text is always readable */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+        {backImageUrl && (
+          <img
+            src={backImageUrl}
+            alt={`${title} (back)`}
+            loading="lazy"
+            className={`${imgClass} opacity-0 transition-opacity duration-700 group-hover:opacity-100`}
+          />
+        )}
+      </div>
 
-      {/* Arrow badge */}
-      <span className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white text-neutral-900 shadow-md ring-1 ring-black/5 transition-all duration-300 group-hover:rotate-45 group-hover:bg-primary group-hover:text-primary-foreground">
-        <ArrowUpRight className="h-5 w-5" />
-      </span>
-
-      {/* Text */}
-      <div className="absolute inset-x-0 bottom-0 p-6 text-left">
-        <h3 className="text-xl font-bold leading-snug text-white sm:text-2xl line-clamp-2">{title}</h3>
-        <p className="mt-2 text-sm leading-relaxed text-white/75 line-clamp-2">{description}</p>
-        <span className="mt-4 inline-block h-1 w-10 rounded-full bg-primary transition-all duration-300 group-hover:w-20" />
+      <div className="mt-4 flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h3 className="line-clamp-2 text-xl font-medium leading-snug text-[#1f1a17]">{title}</h3>
+          <p className="mt-1 line-clamp-1 text-sm text-[#1f1a17]/60">{description}</p>
+        </div>
+        <span className="shrink-0 pt-1 text-sm font-semibold text-primary underline-offset-4 group-hover:underline">
+          View
+        </span>
       </div>
     </Link>
   );

@@ -2,27 +2,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  MapPin,
-  Clock,
-  Package,
-  BadgeCheck,
-  Plus,
-  Search,
-  Mail,
-  Globe,
-  ArrowRight,
-  TrendingUp,
-  Store,
-  ShieldCheck,
-  Zap,
-  Palette,
-  Factory,
-  Truck,
-} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { ManufacturerForm } from "@/components/manufacturers/ManufacturerForm";
@@ -45,28 +24,28 @@ interface Manufacturer {
   is_verified: boolean;
 }
 
+// Faint paper grain
+const GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E")`;
+
 const benefits = [
   {
-    icon: TrendingUp,
     title: "Get more orders",
     text: "Receive print orders from customers who have already finished their designs.",
   },
   {
-    icon: Store,
     title: "Showcase your work",
     text: "Highlight your equipment, specialties and lead times.",
   },
   {
-    icon: ShieldCheck,
     title: "Build trust",
     text: "A verified badge shows customers you're a reliable partner.",
   },
 ];
 
 const flow = [
-  { icon: Palette, title: "You design", text: "Pick a piece and add your artwork" },
-  { icon: Factory, title: "Partner produces", text: "A verified maker prints your order" },
-  { icon: Truck, title: "Delivered", text: "Tracked from production to your door" },
+  { title: "You design", text: "Pick a piece and add your artwork." },
+  { title: "A partner produces", text: "A verified maker prints your order." },
+  { title: "Delivered", text: "Tracked from production to your door." },
 ];
 
 const initials = (name: string) =>
@@ -78,6 +57,9 @@ const initials = (name: string) =>
     .join("");
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+const pill =
+  "inline-flex items-center justify-center rounded-full px-8 py-4 text-base font-semibold transition-all";
 
 const ManufacturersPage = () => {
   const { user } = useAuth();
@@ -182,83 +164,80 @@ const ManufacturersPage = () => {
 
   const joinButtons = user ? (
     !userManufacturer ? (
-      <Button size="lg" className="gap-2" onClick={() => setShowForm(true)}>
-        <Plus className="h-5 w-5" />
+      <button
+        onClick={() => setShowForm(true)}
+        className={cn(pill, "bg-primary text-primary-foreground hover:brightness-110")}
+      >
         Register as a partner
-      </Button>
+      </button>
     ) : (
       <>
-        <Button size="lg" onClick={() => navigate("/manufacturer/orders")}>
+        <button
+          onClick={() => navigate("/manufacturer/orders")}
+          className={cn(pill, "bg-primary text-primary-foreground hover:brightness-110")}
+        >
           Go to dashboard
-        </Button>
-        <Button
-          size="lg"
-          variant="outline"
-          className="border-white/30 bg-transparent text-white hover:bg-white hover:text-black"
+        </button>
+        <button
           onClick={() => setShowForm(true)}
+          className={cn(pill, "border border-white/30 text-[#f6eee6] hover:bg-white hover:text-black")}
         >
           Edit profile
-        </Button>
+        </button>
       </>
     )
   ) : (
-    <Button
-      size="lg"
-      className="gap-2"
+    <button
       onClick={() => navigate("/auth?redirect=manufacturers&from=manufacturers")}
+      className={cn(pill, "bg-primary text-primary-foreground hover:brightness-110")}
     >
-      <Plus className="h-5 w-5" />
       Sign in to register
-    </Button>
+    </button>
   );
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="flex min-h-screen flex-col bg-[#fffbf8] text-[#1f1a17]">
       <Header />
 
       <main className="flex-grow">
         {/* Hero */}
-        <section className="relative overflow-hidden bg-neutral-950 text-white">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,color-mix(in_srgb,var(--primary)_28%,transparent),transparent_45%)]" />
-          <div className="absolute inset-0 opacity-[0.07] [background-image:radial-gradient(#fff_1px,transparent_1px)] [background-size:24px_24px]" />
+        <section className="relative overflow-hidden bg-[#14100d] text-[#f6eee6]">
+          <div
+            className="pointer-events-none absolute inset-0 opacity-[0.07] mix-blend-overlay"
+            style={{ backgroundImage: GRAIN }}
+          />
 
-          <div className="container relative mx-auto grid items-center gap-12 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-[1.15fr_0.85fr] lg:px-8">
+          <div className="container relative mx-auto grid items-center gap-14 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[1.15fr_0.85fr] lg:gap-20 lg:px-8">
             <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-primary">
-                <Factory className="h-3.5 w-3.5" />
-                Manufacturing partners
-              </span>
-              <h1 className="mt-5 text-4xl font-extrabold leading-[1.05] sm:text-5xl lg:text-6xl">
-                Meet the makers behind <span className="text-primary">every print.</span>
+              <h1 className="text-5xl font-medium leading-[1.02] tracking-[-0.025em] sm:text-6xl lg:text-7xl">
+                Meet the makers behind
+                <span className="block italic text-primary">every print.</span>
               </h1>
-              <p className="mt-5 max-w-xl text-lg text-white/70">
+              <p className="mt-7 max-w-lg text-xl leading-relaxed text-[#f6eee6]/70 [font-family:var(--font-heading)]">
                 You create the design. Our verified partners print, stitch and deliver it with
                 precision and quality.
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Button size="lg" className="gap-2" asChild>
-                  <a href="#partners">
-                    Browse partners <ArrowRight className="h-5 w-5" />
-                  </a>
-                </Button>
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="border-white/30 bg-transparent text-white hover:bg-white hover:text-black"
-                  asChild
+              <div className="mt-9 flex flex-wrap items-center gap-3">
+                <a
+                  href="#partners"
+                  className={cn(pill, "bg-primary text-primary-foreground hover:-translate-y-0.5 hover:brightness-110")}
                 >
-                  <Link to="/collection">Start designing</Link>
-                </Button>
+                  Browse partners
+                </a>
+                <Link
+                  to="/collection"
+                  className={cn(pill, "border border-white/30 text-[#f6eee6] hover:bg-white hover:text-black")}
+                >
+                  Start designing
+                </Link>
               </div>
 
-              <dl className="mt-10 grid max-w-md grid-cols-3 gap-4 border-t border-white/10 pt-6">
+              <dl className="mt-14 grid max-w-md grid-cols-3">
                 {stats.map((s) => (
-                  <div key={s.label}>
-                    <dd className="text-2xl font-bold sm:text-3xl [font-family:var(--font-heading)]">
-                      {s.value}
-                    </dd>
-                    <dt className="text-xs text-white/60">{s.label}</dt>
+                  <div key={s.label} className="border-l border-white/20 pl-5 first:border-l-0 first:pl-0">
+                    <dd className="text-4xl font-medium [font-family:var(--font-heading)]">{s.value}</dd>
+                    <dt className="mt-1 text-sm text-[#f6eee6]/55">{s.label}</dt>
                   </div>
                 ))}
               </dl>
@@ -266,27 +245,22 @@ const ManufacturersPage = () => {
 
             {/* How an order flows */}
             <div className="hidden lg:block">
-              <div className="rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur">
-                <p className="mb-5 text-xs font-semibold uppercase tracking-widest text-white/60">
-                  How your order flows
-                </p>
-                <ol className="space-y-5">
-                  {flow.map(({ icon: Icon, title, text }, i) => (
-                    <li key={title} className="relative flex items-center gap-4">
-                      {i < flow.length - 1 && (
-                        <span className="absolute left-6 top-12 h-5 w-px bg-white/15" />
-                      )}
-                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-primary ring-1 ring-primary/30">
-                        <Icon className="h-5 w-5" />
-                      </span>
-                      <div>
-                        <p className="font-semibold [font-family:var(--font-heading)]">{title}</p>
-                        <p className="text-sm text-white/60">{text}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              </div>
+              <p className="mb-2 text-lg italic text-[#f6eee6]/55 [font-family:var(--font-heading)]">
+                How your order flows
+              </p>
+              <ol>
+                {flow.map((step, i) => (
+                  <li key={step.title} className="flex items-baseline gap-6 border-t border-white/15 py-6 last:border-b">
+                    <span className="text-3xl italic text-primary [font-family:var(--font-heading)]">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <div>
+                      <p className="text-2xl font-medium [font-family:var(--font-heading)]">{step.title}</p>
+                      <p className="mt-1 text-[15px] text-[#f6eee6]/60">{step.text}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
             </div>
           </div>
         </section>
@@ -294,75 +268,77 @@ const ManufacturersPage = () => {
         {/* Filters */}
         <section
           id="partners"
-          className="sticky top-20 z-30 border-b border-border bg-background/90 backdrop-blur"
+          className="sticky top-20 z-30 border-b border-[#1f1a17]/10 bg-[#fffbf8]/95 backdrop-blur"
         >
-          <div className="container mx-auto px-4 py-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
+          <div className="container mx-auto flex flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+            <div className="-mx-4 flex gap-7 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden">
+              {["all", ...allSpecialties].map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setSpecialty(s)}
+                  className={cn(
+                    "shrink-0 border-b-2 pb-1 text-[15px] font-semibold capitalize transition-colors",
+                    specialty === s
+                      ? "border-primary text-[#1f1a17]"
+                      : "border-transparent text-[#1f1a17]/55 hover:text-[#1f1a17]",
+                  )}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+              <div className="relative w-full sm:w-64">
+                <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search by name or specialty"
-                  className="h-11 rounded-xl pl-9"
+                  className="h-10 w-full border-0 border-b border-[#1f1a17]/30 bg-transparent pr-14 text-sm outline-none transition-colors placeholder:text-[#1f1a17]/45 focus:border-primary"
                 />
-              </div>
-              <button
-                type="button"
-                onClick={() => setVerifiedOnly((v) => !v)}
-                className={cn(
-                  "inline-flex h-11 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors",
-                  verifiedOnly
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground",
-                )}
-              >
-                <BadgeCheck className="h-4 w-4" />
-                Verified only
-              </button>
-            </div>
-
-            {allSpecialties.length > 0 && (
-              <div className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {["all", ...allSpecialties].map((s) => (
+                {query && (
                   <button
-                    key={s}
-                    type="button"
-                    onClick={() => setSpecialty(s)}
-                    className={cn(
-                      "shrink-0 rounded-full border px-4 py-1.5 text-sm font-semibold capitalize transition-colors",
-                      specialty === s
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground",
-                    )}
+                    onClick={() => setQuery("")}
+                    className="absolute right-0 top-1/2 -translate-y-1/2 text-sm font-semibold text-primary hover:underline"
                   >
-                    {s}
+                    Clear
                   </button>
-                ))}
+                )}
               </div>
-            )}
+
+              <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
+                <input
+                  type="checkbox"
+                  checked={verifiedOnly}
+                  onChange={(e) => setVerifiedOnly(e.target.checked)}
+                  className="h-4 w-4 cursor-pointer accent-[hsl(16,90%,48%)]"
+                />
+                Verified only
+              </label>
+            </div>
           </div>
         </section>
 
         {/* Directory */}
-        <section className="container mx-auto px-4 py-10 sm:px-6 md:py-14 lg:px-8">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
+        <section className="container mx-auto px-4 py-12 sm:px-6 md:py-16 lg:px-8">
+          <div className="mb-10 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 className="text-3xl font-bold tracking-tight text-foreground">
-                Our manufacturing partners
+              <h2 className="text-4xl font-medium leading-[1.05] tracking-[-0.02em] sm:text-5xl">
+                Our manufacturing <span className="italic text-primary">partners</span>
               </h2>
-              <p className="mt-1.5 text-muted-foreground">
+              <p className="mt-3 text-lg text-[#1f1a17]/65">
                 Compare lead times, minimum orders and specialties.
               </p>
             </div>
             {!loading && (
-              <p className="text-sm font-medium text-muted-foreground">
+              <p className="text-lg italic text-[#1f1a17]/55 [font-family:var(--font-heading)]">
                 Showing {filtered.length} of {manufacturers.length}
                 {hasFilters && (
                   <button
                     type="button"
                     onClick={clearFilters}
-                    className="ml-3 font-semibold text-primary hover:underline"
+                    className="ml-4 text-base font-semibold not-italic text-primary hover:underline [font-family:var(--font-sans,inherit)]"
                   >
                     Clear filters
                   </button>
@@ -374,16 +350,11 @@ const ManufacturersPage = () => {
           {loading ? (
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {[0, 1, 2].map((i) => (
-                <div key={i} className="space-y-4 rounded-2xl border border-border p-6">
-                  <div className="flex items-center gap-4">
-                    <Skeleton className="h-14 w-14 rounded-xl" />
-                    <div className="flex-1 space-y-2">
-                      <Skeleton className="h-4 w-2/3" />
-                      <Skeleton className="h-3 w-1/3" />
-                    </div>
-                  </div>
-                  <Skeleton className="h-16 w-full" />
-                  <Skeleton className="h-10 w-full" />
+                <div key={i} className="space-y-4 rounded-2xl border border-[#1f1a17]/[0.08] bg-white p-6">
+                  <div className="h-6 w-2/3 animate-pulse rounded bg-[#f3e9de]" />
+                  <div className="h-16 w-full animate-pulse rounded bg-[#f3e9de]" />
+                  <div className="h-14 w-full animate-pulse rounded bg-[#f3e9de]" />
+                  <div className="h-12 w-full animate-pulse rounded-full bg-[#f3e9de]" />
                 </div>
               ))}
             </div>
@@ -392,143 +363,103 @@ const ManufacturersPage = () => {
               {filtered.map((m) => {
                 const summary = m.description?.split("\n\n")[0];
                 const specs = m.specialties ?? [];
+                const certs = m.certifications ?? [];
                 const fastest = minLead < maxLead && m.lead_time_days === minLead;
                 const lowestMin = minMoq < maxMoq && m.minimum_order_quantity === minMoq;
+                const tags = [fastest && "Fastest", lowestMin && "Lowest minimum"].filter(Boolean).join(" · ");
 
                 return (
                   <article
                     key={m.id}
-                    className="group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card p-6 transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:shadow-xl hover:shadow-primary/10"
+                    className="group flex flex-col rounded-2xl border border-[#1f1a17]/[0.08] bg-white p-6 transition-all duration-300 hover:-translate-y-1 hover:border-[#1f1a17]/15 hover:shadow-xl hover:shadow-[#4a2c12]/10"
                   >
-                    <div className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-primary to-orange-300 transition-transform duration-500 group-hover:scale-x-100" />
-
                     {/* Top */}
                     <div className="flex items-start gap-4">
-                      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 text-lg font-extrabold text-primary ring-1 ring-primary/20 [font-family:var(--font-heading)]">
+                      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#f3e9de] text-xl font-medium text-primary [font-family:var(--font-heading)]">
                         {initials(m.company_name)}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <h3 className="flex items-center gap-1.5 text-lg font-bold text-foreground">
-                          <span className="truncate">{m.company_name}</span>
-                          {m.is_verified && (
-                            <BadgeCheck
-                              className="h-5 w-5 shrink-0 text-green-500"
-                              aria-label="Verified"
-                            />
+                        <h3 className="truncate text-2xl font-medium leading-tight">{m.company_name}</h3>
+                        <p className="mt-0.5 truncate text-sm italic text-[#1f1a17]/55 [font-family:var(--font-heading)]">
+                          {m.is_verified ? (
+                            <span className="text-green-700">Verified</span>
+                          ) : (
+                            "Pending verification"
                           )}
-                        </h3>
-                        {m.address ? (
-                          <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                            <MapPin className="h-3 w-3 shrink-0" />
-                            <span className="truncate">{m.address}</span>
-                          </p>
-                        ) : (
-                          <p className="mt-0.5 text-xs text-muted-foreground">
-                            {m.is_verified ? "Verified partner" : "Pending verification"}
-                          </p>
-                        )}
+                          {m.address && ` · ${m.address}`}
+                        </p>
                       </div>
                     </div>
 
-                    {(fastest || lowestMin) && (
-                      <div className="mt-3 flex flex-wrap gap-1.5">
-                        {fastest && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-primary">
-                            <Zap className="h-3 w-3" /> Fastest
-                          </span>
-                        )}
-                        {lowestMin && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-green-500/10 px-2.5 py-0.5 text-[11px] font-bold text-green-600">
-                            <Package className="h-3 w-3" /> Lowest minimum
-                          </span>
-                        )}
-                      </div>
+                    {tags && (
+                      <p className="mt-3 text-sm italic text-primary [font-family:var(--font-heading)]">{tags}</p>
                     )}
 
                     {/* Description */}
-                    <p className="mt-4 line-clamp-3 min-h-[3.75rem] text-sm leading-relaxed text-muted-foreground">
+                    <p className="mt-4 line-clamp-3 min-h-[3.75rem] text-[15px] leading-relaxed text-[#1f1a17]/65">
                       {summary || "Custom manufacturing services"}
                     </p>
 
-                    {/* Stats */}
-                    <div className="mt-5 grid grid-cols-2 gap-3">
-                      <div className="rounded-xl bg-muted/60 p-3">
-                        <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-foreground font-bold">Lead time</p>
-                        <p className="mt-1 text-sm font-bold text-foreground">
+                    {/* Numbers */}
+                    <dl className="mt-5 grid grid-cols-2 border-y border-[#1f1a17]/10 py-4">
+                      <div>
+                        <dd className="text-2xl font-medium [font-family:var(--font-heading)]">
                           {plural(m.lead_time_days, "day")}
-                        </p>
+                        </dd>
+                        <dt className="mt-0.5 text-xs text-[#1f1a17]/55">Lead time</dt>
                       </div>
-                      <div className="rounded-xl bg-muted/60 p-3">
-                        <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-foreground font-bold">Minimum order</p>
-                        <p className="mt-1 text-sm font-bold text-foreground">
+                      <div className="border-l border-[#1f1a17]/10 pl-5">
+                        <dd className="text-2xl font-medium [font-family:var(--font-heading)]">
                           {plural(m.minimum_order_quantity, "unit")}
-                        </p>
+                        </dd>
+                        <dt className="mt-0.5 text-xs text-[#1f1a17]/55">Minimum order</dt>
                       </div>
-                    </div>
+                    </dl>
 
-                    {/* Tags */}
-                    <div className="mt-4 flex min-h-[1.75rem] flex-wrap gap-1.5">
-                      {specs.length > 0 ? (
-                        <>
-                          {specs.slice(0, 3).map((s, i) => (
-                            <Badge key={i} variant="secondary" className="text-xs font-medium">
-                              {s}
-                            </Badge>
-                          ))}
-                          {specs.length > 3 && (
-                            <Badge variant="outline" className="text-xs">
-                              +{specs.length - 3}
-                            </Badge>
-                          )}
-                        </>
-                      ) : (
-                        <Badge variant="outline" className="text-xs font-medium">
-                          General printing
-                        </Badge>
-                      )}
-                    </div>
+                    {/* Specialties */}
+                    <p className="mt-4 min-h-[2.5rem] text-sm leading-relaxed text-[#1f1a17]/70">
+                      {specs.length > 0
+                        ? `${specs.slice(0, 3).join(" · ")}${specs.length > 3 ? ` · +${specs.length - 3} more` : ""}`
+                        : "General printing"}
+                    </p>
 
-                    {(m.certifications?.length ?? 0) > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {m.certifications?.slice(0, 3).map((c, i) => (
-                          <Badge key={i} variant="outline" className="text-xs">
-                            {c}
-                          </Badge>
-                        ))}
-                      </div>
+                    {certs.length > 0 && (
+                      <p className="mt-1 text-sm italic text-[#1f1a17]/55 [font-family:var(--font-heading)]">
+                        {certs.slice(0, 3).join(" · ")}
+                      </p>
                     )}
 
                     {/* Actions */}
-                    <div className="mt-auto flex gap-2 pt-6">
-                      <Button className="flex-1 gap-2" asChild>
-                        <Link to="/collection">
-                          Start an order
-                          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                        </Link>
-                      </Button>
-                      {m.contact_email && (
-                        <Button variant="outline" size="icon" asChild>
-                          <a
-                            aria-label={`Email ${m.company_name}`}
-                            href={`mailto:${m.contact_email}?subject=${encodeURIComponent(
-                              `Inquiry from Roge Print Studio — ${m.company_name}`,
-                            )}`}
-                          >
-                            <Mail className="h-4 w-4" />
-                          </a>
-                        </Button>
-                      )}
-                      {m.website_url && (
-                        <Button variant="outline" size="icon" asChild>
-                          <a
-                            aria-label={`Visit ${m.company_name} website`}
-                            href={m.website_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            <Globe className="h-4 w-4" />
-                          </a>
-                        </Button>
+                    <div className="mt-auto pt-6">
+                      <Link
+                        to="/collection"
+                        className="flex w-full items-center justify-center rounded-full bg-primary px-6 py-3.5 text-[15px] font-semibold text-primary-foreground transition-all hover:brightness-110"
+                      >
+                        Start an order
+                      </Link>
+                      {(m.contact_email || m.website_url) && (
+                        <div className="mt-4 flex justify-center gap-6 text-sm font-semibold">
+                          {m.contact_email && (
+                            <a
+                              href={`mailto:${m.contact_email}?subject=${encodeURIComponent(
+                                `Inquiry from Roge Print Studio — ${m.company_name}`,
+                              )}`}
+                              className="underline decoration-primary decoration-2 underline-offset-4 hover:text-primary"
+                            >
+                              Email
+                            </a>
+                          )}
+                          {m.website_url && (
+                            <a
+                              href={m.website_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="underline decoration-primary decoration-2 underline-offset-4 hover:text-primary"
+                            >
+                              Website
+                            </a>
+                          )}
+                        </div>
                       )}
                     </div>
                   </article>
@@ -536,54 +467,53 @@ const ManufacturersPage = () => {
               })}
             </div>
           ) : (
-            <div className="rounded-2xl border border-dashed border-border py-16 text-center">
-              <Search className="mx-auto mb-3 h-10 w-10 text-muted-foreground" />
-              <p className="font-medium text-foreground">
+            <div className="py-20 text-center">
+              <p className="text-2xl font-medium [font-family:var(--font-heading)]">
                 {manufacturers.length === 0
                   ? "No manufacturers yet. Be the first to join!"
                   : "No manufacturers match your filters"}
               </p>
               {manufacturers.length > 0 && (
-                <Button variant="outline" size="sm" className="mt-4" onClick={clearFilters}>
+                <button
+                  onClick={clearFilters}
+                  className="mt-4 text-sm font-semibold underline decoration-primary decoration-2 underline-offset-4 hover:text-primary"
+                >
                   Clear filters
-                </Button>
+                </button>
               )}
             </div>
           )}
         </section>
 
         {/* Join as a partner */}
-        <section id="join" className="relative overflow-hidden bg-neutral-950 text-white">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_85%_30%,color-mix(in_srgb,var(--primary)_22%,transparent),transparent_45%)]" />
-          <div className="container relative mx-auto px-4 py-16 sm:px-6 md:py-20 lg:px-8">
+        <section id="join" className="relative overflow-hidden bg-[#14100d] text-[#f6eee6]">
+          <div
+            className="pointer-events-none absolute inset-0 opacity-[0.07] mix-blend-overlay"
+            style={{ backgroundImage: GRAIN }}
+          />
+          <div className="container relative mx-auto px-4 py-20 sm:px-6 md:py-28 lg:px-8">
             <div className="max-w-2xl">
-              <span className="text-xs font-semibold uppercase tracking-widest text-primary">
-                For manufacturers
-              </span>
-              <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl">
-                Run a print shop? Receive orders through Roge.
+              <h2 className="text-4xl font-medium leading-[1.05] tracking-[-0.02em] sm:text-5xl">
+                Run a print shop? Receive orders <span className="italic text-primary">through Roge.</span>
               </h2>
-              <p className="mt-4 text-white/70">
+              <p className="mt-5 text-lg text-[#f6eee6]/65">
                 Customers handle the design. You receive ready-to-print orders and produce them.
               </p>
             </div>
 
-            <div className="mt-10 grid gap-4 md:grid-cols-3">
-              {benefits.map(({ icon: Icon, title, text }) => (
-                <div
-                  key={title}
-                  className="rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur transition-colors hover:border-primary/40"
-                >
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/15 text-primary">
-                    <Icon className="h-5 w-5" />
+            <div className="mt-14 grid gap-x-10 gap-y-10 md:grid-cols-3">
+              {benefits.map((b, i) => (
+                <div key={b.title} className="border-t border-white/15 pt-6 transition-colors hover:border-primary">
+                  <span className="text-4xl italic text-primary [font-family:var(--font-heading)]">
+                    {String(i + 1).padStart(2, "0")}
                   </span>
-                  <h3 className="mt-4 font-bold">{title}</h3>
-                  <p className="mt-1 text-sm text-white/60">{text}</p>
+                  <h3 className="mt-4 text-2xl font-medium">{b.title}</h3>
+                  <p className="mt-2 text-[15px] leading-relaxed text-[#f6eee6]/60">{b.text}</p>
                 </div>
               ))}
             </div>
 
-            <div className="mt-10 flex flex-wrap items-center gap-3">{joinButtons}</div>
+            <div className="mt-14 flex flex-wrap items-center gap-3">{joinButtons}</div>
           </div>
         </section>
       </main>

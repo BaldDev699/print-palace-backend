@@ -36,29 +36,40 @@ const faqData = [
 
 const FaqSection = () => {
   return (
-    <section id="faq" className="py-16 md:py-24 bg-muted">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="max-w-3xl mx-auto text-center">
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground mb-4">
-            Frequently Asked Questions
+    <section id="faq" className="bg-[#fffbf8] py-20 text-[#1f1a17] md:py-28">
+      <div className="container mx-auto grid gap-12 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20 lg:px-8">
+        <div className="lg:sticky lg:top-32 lg:self-start">
+          <h2 className="text-4xl font-medium leading-[1.05] tracking-[-0.02em] sm:text-5xl">
+            Questions, <span className="italic text-primary">answered.</span>
           </h2>
-          <p className="text-lg text-muted-foreground mb-12">
-            Have questions? We've got answers. If you don't find what you're looking for, feel free
-            to contact us.
+          <p className="mt-6 max-w-sm text-lg leading-relaxed text-[#1f1a17]/70">
+            Can't find what you're looking for? Feel free to{" "}
+            <a
+              href="#contact"
+              className="font-semibold text-[#1f1a17] underline decoration-primary decoration-2 underline-offset-4 hover:text-primary"
+            >
+              contact us
+            </a>
+            .
           </p>
         </div>
-        <div className="max-w-3xl mx-auto">
-          <Accordion type="single" collapsible className="w-full">
-            {faqData.map((item, index) => (
-              <AccordionItem value={`item-${index + 1}`} key={index}>
-                <AccordionTrigger className="text-left hover:no-underline">
-                  {item.question}
-                </AccordionTrigger>
-                <AccordionContent className="text-muted-foreground">{item.answer}</AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
-        </div>
+
+        <Accordion type="single" collapsible className="w-full">
+          {faqData.map((item, index) => (
+            <AccordionItem
+              value={`item-${index + 1}`}
+              key={index}
+              className="border-b border-[#1f1a17]/15"
+            >
+              <AccordionTrigger className="py-6 text-left text-lg font-medium hover:no-underline sm:text-xl [font-family:var(--font-heading)]">
+                {item.question}
+              </AccordionTrigger>
+              <AccordionContent className="text-base leading-relaxed text-[#1f1a17]/70">
+                {item.answer}
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
       </div>
     </section>
   );

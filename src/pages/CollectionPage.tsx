@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from "react";
-import { ArrowRight, Search, Sparkles, X } from "lucide-react";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { Link } from "@/lib/router-compat";
@@ -19,7 +18,14 @@ const formatPrice = (cents: number, max: number) => {
   return cents === max ? f(cents) : `${f(cents)} – ${f(max)}`;
 };
 
-// Turn a colour name like "Black / cream trim" into swatch colours.
+// Faint paper grain
+const GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E")`;
+
+// Same look for every card
+const CARD =
+  "group block w-full rounded-2xl border border-[#1f1a17]/[0.08] bg-white p-3 text-left transition-all duration-300 hover:-translate-y-1 hover:border-[#1f1a17]/15 hover:shadow-xl hover:shadow-[#4a2c12]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#fffbf8]";
+
+// Turn a colour name like "Black / cream trim" into swatch colours
 const COLOR_WORDS: [string, string][] = [
   ["heather grey", "#b9bbbe"], ["light grey", "#c4c5c7"], ["grey-olive", "#77795f"],
   ["sky blue", "#8fc8dc"], ["light-blue", "#a9cbe8"], ["light blue", "#a9cbe8"],
@@ -41,19 +47,17 @@ const swatchStyle = (name: string): React.CSSProperties => {
   return { background: b ? `linear-gradient(135deg, ${a} 50%, ${b} 50%)` : a };
 };
 
-const Swatch = ({ color, active, onClick, onHover, size = "sm" }: {
-  color: string; active: boolean; onClick?: () => void; onHover?: () => void; size?: "sm" | "lg";
+const Swatch = ({ color, active, onClick }: {
+  color: string; active: boolean; onClick?: () => void;
 }) => (
   <button
     type="button"
     title={color}
     aria-label={color}
     onClick={(e) => { e.preventDefault(); e.stopPropagation(); onClick?.(); }}
-    onMouseEnter={onHover}
     className={cn(
-      "rounded-full border border-black/15 transition-all hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-      size === "sm" ? "h-5 w-5" : "h-8 w-8",
-      active && "ring-2 ring-primary ring-offset-2 ring-offset-background scale-110",
+      "h-8 w-8 rounded-full border border-black/15 transition-all hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+      active && "scale-110 ring-2 ring-primary ring-offset-2 ring-offset-[#fffbf8]",
     )}
     style={swatchStyle(color)}
   />
@@ -85,92 +89,70 @@ type Entry =
 const CatalogCard = ({ product, index, onOpen }: {
   product: CatalogProduct; index: number; onOpen: (p: CatalogProduct, variant: number) => void;
 }) => {
-  const [idx, setIdx] = useState(0);
-  const v = product.variants[idx];
-  const shown = product.variants.slice(0, 7);
-  const extra = product.variants.length - shown.length;
+  const v = product.variants[0];
 
   return (
     <div
-      className="group animate-in fade-in slide-in-from-bottom-4 duration-700 fill-mode-both"
+      className="animate-in fade-in slide-in-from-bottom-4 duration-700 fill-mode-both"
       style={{ animationDelay: `${Math.min(index, 8) * 60}ms` }}
     >
-      <button
-        type="button"
-        onClick={() => onOpen(product, idx)}
-        className="relative block aspect-[4/5] w-full overflow-hidden rounded-3xl bg-gradient-to-b from-neutral-50 to-neutral-200/80 text-left shadow-sm ring-1 ring-black/5 transition-all duration-500 hover:-translate-y-1 hover:shadow-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <img
-          src={v.front_url}
-          alt={`${product.name} - ${v.color}`}
-          loading="lazy"
-          className="absolute inset-0 h-full w-full object-contain p-6 mix-blend-multiply transition-opacity duration-500 group-hover:opacity-0"
-        />
-        <img
-          src={v.back_url}
-          alt={`${product.name} - ${v.color} (back)`}
-          loading="lazy"
-          className="absolute inset-0 h-full w-full object-contain p-6 mix-blend-multiply opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-        />
-        <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[13px] font-semibold uppercase tracking-wider text-neutral-700 shadow-sm backdrop-blur">
-          {product.category}
+      <button type="button" onClick={() => onOpen(product, 0)} className={CARD}>
+        <span className="relative block aspect-[4/5] w-full overflow-hidden rounded-xl bg-[#f3e9de]">
+          <img
+            src={v.front_url}
+            alt={`${product.name} - ${v.color}`}
+            loading="lazy"
+            className="absolute inset-0 h-full w-full object-contain p-6 mix-blend-multiply transition-all duration-500 group-hover:scale-105 group-hover:opacity-0"
+          />
+          <img
+            src={v.back_url}
+            alt={`${product.name} - ${v.color} (back)`}
+            loading="lazy"
+            className="absolute inset-0 h-full w-full object-contain p-6 mix-blend-multiply opacity-0 transition-all duration-500 group-hover:scale-105 group-hover:opacity-100"
+          />
         </span>
-        <span className="absolute bottom-4 left-1/2 -translate-x-1/2 translate-y-2 rounded-full bg-neutral-900 px-4 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
-          Quick view
-        </span>
-      </button>
 
-      <div className="px-1 pt-6 font-sans">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="line-clamp-2 text-base font-bold leading-snug text-foreground">{product.name}</h3>
-          <span className="shrink-0 text-sm font-semibold text-primary">
+        <span className="mt-4 flex items-start justify-between gap-3 px-2 pb-2">
+          <span className="line-clamp-2 text-xl font-medium leading-snug text-[#1f1a17] [font-family:var(--font-heading)]">
+            {product.name}
+          </span>
+          <span className="shrink-0 pt-1 text-sm font-semibold text-[#1f1a17]">
             {formatPrice(product.price_usd_cents, product.price_usd_cents_max)}
           </span>
-        </div>
-        <p className="mt-1 text-sm text-muted-foreground"></p>
-        <div className="mt-3 flex items-center gap-2">
-          {shown.map((variant, i) => (
-            <Swatch key={variant.id} color={variant.color} active={i === idx} onHover={() => setIdx(i)} onClick={() => setIdx(i)} />
-          ))}
-          {extra > 0 && <span className="text-xs text-muted-foreground">+{extra}</span>}
-        </div>
-      </div>
+        </span>
+      </button>
     </div>
   );
 };
 
 /* ------------------- photo card (Roge + blank products) ------------------- */
 
-const PhotoCard = ({ to, image, name, description, badge, price, index }: {
-  to: string; image: string; name: string; description: string; badge: string; price?: string; index: number;
+const PhotoCard = ({ to, image, name, description, price, index }: {
+  to: string; image: string; name: string; description: string; price?: string; index: number;
 }) => (
-  <Link
-    to={to}
-    className="group block animate-in fade-in slide-in-from-bottom-4 duration-700 fill-mode-both"
+  <div
+    className="animate-in fade-in slide-in-from-bottom-4 duration-700 fill-mode-both"
     style={{ animationDelay: `${Math.min(index, 8) * 60}ms` }}
   >
-    <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-neutral-900 shadow-sm ring-1 ring-black/5 transition-all duration-500 group-hover:-translate-y-1 group-hover:shadow-2xl">
-      <img
-        src={image}
-        alt={name}
-        loading="lazy"
-        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-      />
-      <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-700 shadow-sm backdrop-blur">
-        {badge}
-      </span>
-      <span className="absolute bottom-4 left-1/2 -translate-x-1/2 translate-y-2 rounded-full bg-white px-4 py-1.5 text-xs font-medium text-neutral-900 opacity-0 shadow-lg transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
-        Customize
-      </span>
-    </div>
-    <div className="px-1 pt-4">
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="line-clamp-2 text-base font-semibold leading-snug text-foreground">{name}</h3>
-        {price && <span className="shrink-0 text-sm font-semibold text-primary">{price}</span>}
+    <Link to={to} className={CARD}>
+      <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-[#f3e9de]">
+        <img
+          src={image}
+          alt={name}
+          loading="lazy"
+          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+        />
       </div>
-      <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{description}</p>
-    </div>
-  </Link>
+
+      <div className="mt-4 px-2 pb-2">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="line-clamp-2 text-xl font-medium leading-snug text-[#1f1a17]">{name}</h3>
+          {price && <span className="shrink-0 pt-1 text-sm font-semibold text-[#1f1a17]">{price}</span>}
+        </div>
+        <p className="mt-1 line-clamp-2 text-sm text-[#1f1a17]/60">{description}</p>
+      </div>
+    </Link>
+  </div>
 );
 
 /* ---------------------------- quick view ---------------------------- */
@@ -186,22 +168,24 @@ const QuickView = ({ product, startIndex, onClose }: {
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-4xl gap-0 overflow-hidden rounded-3xl border-0 p-0 [&>button]:z-20">
+      <DialogContent className="max-h-[92vh] max-w-4xl gap-0 overflow-y-auto rounded-2xl border-0 p-0 [&>button]:z-20">
         <div className="grid md:grid-cols-2">
-          <div className="relative bg-gradient-to-b from-neutral-50 to-neutral-200/80 p-6">
+          <div className="bg-[#f3e9de] p-6">
             <img
               src={side === "front" ? v.front_url : v.back_url}
               alt={`${product.name} - ${v.color} ${side}`}
               className="aspect-[4/5] w-full object-contain mix-blend-multiply"
             />
-            <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 rounded-full bg-white p-1 shadow-md ring-1 ring-black/5">
+            <div className="mt-2 flex justify-center gap-6">
               {(["front", "back"] as const).map((s) => (
                 <button
                   key={s}
                   onClick={() => setSide(s)}
                   className={cn(
-                    "rounded-full px-4 py-1.5 text-xs font-semibold capitalize transition-colors",
-                    side === s ? "bg-neutral-900 text-white" : "text-neutral-600 hover:text-neutral-900",
+                    "border-b-2 pb-1 text-sm font-semibold capitalize transition-colors",
+                    side === s
+                      ? "border-primary text-[#1f1a17]"
+                      : "border-transparent text-[#1f1a17]/50 hover:text-[#1f1a17]",
                   )}
                 >
                   {s}
@@ -210,23 +194,25 @@ const QuickView = ({ product, startIndex, onClose }: {
             </div>
           </div>
 
-          <div className="flex flex-col p-6 sm:p-8">
-            <span className="text-xl font-bold uppercase tracking-widest text-primary">{product.category}</span>
-            <DialogTitle className="mt-2 text-2xl font-bold leading-tight sm:text-3xl">{product.name}</DialogTitle>
-            <DialogDescription className="mt-1 text-lg text-muted-foreground font-semibold">
-             Roge Collection
+          <div className="flex flex-col bg-[#fffbf8] p-6 text-[#1f1a17] sm:p-8">
+            <p className="text-lg italic text-primary [font-family:var(--font-heading)]">{product.category}</p>
+            <DialogTitle className="mt-1 text-3xl font-medium leading-tight tracking-[-0.01em] sm:text-4xl">
+              {product.name}
+            </DialogTitle>
+            <DialogDescription className="mt-1 text-base text-[#1f1a17]/60">
+              Roge Collection
             </DialogDescription>
-            <p className="mt-4 text-2xl font-bold text-primary">
+            <p className="mt-5 text-2xl font-semibold">
               {formatPrice(product.price_usd_cents, product.price_usd_cents_max)}
             </p>
 
-            <div className="mt-6">
-              <p className="text-lg font-lg font-semibold text-foreground">
-                Colour Choice: <span className="font-sans text-muted-foreground">{v.color}</span>
+            <div className="mt-7">
+              <p className="text-base font-semibold">
+                Colour: <span className="font-normal text-[#1f1a17]/65">{v.color}</span>
               </p>
               <div className="mt-3 flex flex-wrap gap-3">
                 {product.variants.map((variant, i) => (
-                  <Swatch key={variant.id} size="lg" color={variant.color} active={i === idx} onClick={() => setIdx(i)} />
+                  <Swatch key={variant.id} color={variant.color} active={i === idx} onClick={() => setIdx(i)} />
                 ))}
               </div>
             </div>
@@ -234,9 +220,9 @@ const QuickView = ({ product, startIndex, onClose }: {
             <div className="mt-auto pt-8">
               <Link
                 to={`/designer?catalogItem=${v.item_no}`}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+                className="flex w-full items-center justify-center rounded-full bg-primary px-6 py-4 text-base font-semibold text-primary-foreground transition-all hover:brightness-110"
               >
-                Customize this piece <ArrowRight className="h-4 w-4" />
+                Customize this piece
               </Link>
             </div>
           </div>
@@ -283,8 +269,6 @@ const CollectionPage = () => {
   );
 
   const categories = useMemo(() => ["All", ...Array.from(new Set(entries.map((e) => e.category)))], [entries]);
-  const colourways = products.reduce((n, p) => n + p.variants.length, 0);
-  const lowest = products.length ? Math.min(...products.map((p) => p.price_usd_cents)) : 0;
 
   const filtered = entries.filter((e) => {
     if (category !== "All" && e.category !== category) return false;
@@ -293,58 +277,62 @@ const CollectionPage = () => {
   });
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div className="flex min-h-screen flex-col bg-[#fffbf8] text-[#1f1a17]">
       <Header />
 
       {/* Hero */}
-      <section className="relative overflow-hidden bg-neutral-950 text-white">
-        <div className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-primary/30 blur-[120px]" />
-        <div className="pointer-events-none absolute -bottom-40 right-0 h-[28rem] w-[28rem] rounded-full bg-primary/20 blur-[140px]" />
+      <section className="relative overflow-hidden bg-[#14100d] text-[#f6eee6]">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.07] mix-blend-overlay"
+          style={{ backgroundImage: GRAIN }}
+        />
         <div className="container relative mx-auto px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-white/85 backdrop-blur">
-            <Sparkles className="h-3.5 w-3.5 text-primary" /> The collection
-          </span>
-          <h1 className="mt-6 max-w-3xl text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
-            Pick a piece. <span className="text-primary">Make it yours.</span>
+          <h1 className="max-w-3xl text-5xl font-medium leading-[1.02] tracking-[-0.025em] sm:text-6xl lg:text-7xl">
+            Pick a piece.
+            <span className="block italic text-primary">Make it yours.</span>
           </h1>
-          <p className="mt-6 max-w-2xl text-base text-white/85 sm:text-lg">
-            Ready-to-produce designs from Roge, plus other products you can design from
-            scratch. Choose one and it opens straight in the designer
+          <p className="mt-7 max-w-xl text-xl leading-relaxed text-[#f6eee6]/70 [font-family:var(--font-heading)]">
+            Ready-to-produce designs from Roge, plus other products you can design from scratch.
+            Choose one and it opens straight in the designer.
           </p>
-
         </div>
       </section>
 
       {/* Sticky controls */}
-      <div className="sticky top-16 z-30 border-b border-border bg-background/95 backdrop-blur font-semibold">
-        <div className="container mx-auto flex flex-col gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search products or colours"
-              className="h-10 w-full rounded-full border border-border bg-background pl-9 pr-9 text-sm outline-none focus:ring-2 focus:ring-ring lg:w-72"
-            />
-            {query && (
-              <button onClick={() => setQuery("")} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0">
+      <div className="sticky top-20 z-30 border-b border-[#1f1a17]/10 bg-[#fffbf8]/95 backdrop-blur">
+        <div className="container mx-auto flex flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+          <div className="-mx-4 flex gap-7 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden">
             {categories.map((c) => (
               <button
                 key={c}
                 onClick={() => setCategory(c)}
                 className={cn(
-                  "shrink-0 rounded-full border px-4 py-1.5 text-sm transition-colors",
-                  c === category ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted",
+                  "shrink-0 border-b-2 pb-1 text-[15px] font-semibold transition-colors",
+                  c === category
+                    ? "border-primary text-[#1f1a17]"
+                    : "border-transparent text-[#1f1a17]/55 hover:text-[#1f1a17]",
                 )}
               >
                 {c}
               </button>
             ))}
+          </div>
+
+          <div className="relative lg:w-72">
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search products or colours"
+              className="h-10 w-full border-0 border-b border-[#1f1a17]/30 bg-transparent pr-14 text-sm outline-none transition-colors placeholder:text-[#1f1a17]/45 focus:border-primary"
+            />
+            {query && (
+              <button
+                onClick={() => setQuery("")}
+                className="absolute right-0 top-1/2 -translate-y-1/2 text-sm font-semibold text-primary hover:underline"
+              >
+                Clear
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -358,12 +346,12 @@ const CollectionPage = () => {
         )}
 
         {isLoading && (
-          <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i}>
-                <div className="aspect-[4/5] animate-pulse rounded-3xl bg-muted" />
-                <div className="mt-4 h-4 w-2/3 animate-pulse rounded bg-muted" />
-                <div className="mt-2 h-3 w-1/3 animate-pulse rounded bg-muted" />
+              <div key={i} className="rounded-2xl border border-[#1f1a17]/[0.08] bg-white p-3">
+                <div className="aspect-[4/5] animate-pulse rounded-xl bg-[#f3e9de]" />
+                <div className="mx-2 mt-4 h-4 w-2/3 animate-pulse rounded bg-[#f3e9de]" />
+                <div className="mx-2 mb-2 mt-2 h-3 w-1/3 animate-pulse rounded bg-[#f3e9de]" />
               </div>
             ))}
           </div>
@@ -371,21 +359,23 @@ const CollectionPage = () => {
 
         {!isLoading && (
           <>
-            <p className="mb-8 text-lg text-orange-600 text-muted-foreground font-semibold ">
+            <p className="mb-8 text-lg italic text-[#1f1a17]/55 [font-family:var(--font-heading)]">
               Showing {filtered.length} of {entries.length} products
             </p>
             {filtered.length === 0 ? (
               <div className="py-24 text-center">
-                <p className="text-lg font-semibold">No products match your search</p>
+                <p className="text-2xl font-medium [font-family:var(--font-heading)]">
+                  No products match your search
+                </p>
                 <button
                   onClick={() => { setQuery(""); setCategory("All"); }}
-                  className="mt-4 text-sm font-medium text-primary hover:underline"
+                  className="mt-4 text-sm font-semibold underline decoration-primary decoration-2 underline-offset-4 hover:text-primary"
                 >
                   Clear filters
                 </button>
               </div>
             ) : (
-              <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {filtered.map((e, i) => {
                   if (e.kind === "catalog") {
                     return <CatalogCard key={e.key} product={e.product} index={i} onOpen={(product, variant) => setOpen({ product, variant })} />;
@@ -398,7 +388,6 @@ const CollectionPage = () => {
                         image={e.item.image}
                         name={e.item.name}
                         description={e.item.description}
-                        badge={ROGE_CATEGORY}
                         price={e.item.price}
                         index={i}
                       />
@@ -411,7 +400,6 @@ const CollectionPage = () => {
                       image={e.item.image}
                       name={e.item.name}
                       description={e.item.description}
-                      badge={e.item.category}
                       index={i}
                     />
                   );

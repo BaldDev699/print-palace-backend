@@ -35,9 +35,7 @@ const Index = () => {
       <main className="flex-grow">
         <Hero />
         <RotatingImageShowcase />
-        <div id="products">
-          <ProductShowcase />
-        </div>
+        
         <div id="how-it-works">
           <HowItWorks />
         </div>

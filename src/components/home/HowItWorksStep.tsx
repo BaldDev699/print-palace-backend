@@ -1,29 +1,19 @@
 import React from "react";
-import { LucideProps } from "lucide-react";
 
 interface HowItWorksStepProps {
   stepNumber: number;
   title: string;
   description: string;
-  IconComponent: React.ComponentType<LucideProps>;
 }
 
-const HowItWorksStep: React.FC<HowItWorksStepProps> = ({
-  stepNumber,
-  title,
-  description,
-  IconComponent,
-}) => {
+const HowItWorksStep: React.FC<HowItWorksStepProps> = ({ stepNumber, title, description }) => {
   return (
-    <div className="group relative rounded-2xl border border-white/10 bg-white/5 p-6 text-center backdrop-blur transition-all duration-300 hover:-translate-y-1 hover:border-primary/60 hover:bg-white/10">
-      <div className="relative mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30">
-        <IconComponent size={30} />
-        <span className="absolute -right-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-neutral-950 bg-white text-xs font-bold text-neutral-950">
-          {stepNumber}
-        </span>
-      </div>
-      <h3 className="mb-2 text-xl font-semibold text-white">{title}</h3>
-      <p className="text-sm text-white/65">{description}</p>
+    <div className="border-t border-white/15 pt-6 transition-colors duration-300 hover:border-primary">
+      <span className="text-5xl font-normal italic text-primary [font-family:var(--font-heading)]">
+        {String(stepNumber).padStart(2, "0")}
+      </span>
+      <h3 className="mt-5 text-2xl font-medium text-[#f6eee6]">{title}</h3>
+      <p className="mt-2 text-[15px] leading-relaxed text-[#f6eee6]/60">{description}</p>
     </div>
   );
 };
